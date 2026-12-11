@@ -2,6 +2,13 @@
 
 namespace Apitte\OpenApi\SchemaDefinition\Entity;
 
+use Apitte\OpenApi\SchemaDefinition\BaseDefinition;
+use Apitte\OpenApi\SchemaDefinition\Entity\Constraint\ComparisonDescriber;
+use Apitte\OpenApi\SchemaDefinition\Entity\Constraint\FormatDescriber;
+use Apitte\OpenApi\SchemaDefinition\Entity\Constraint\IConstraintDescriber;
+use Apitte\OpenApi\SchemaDefinition\Entity\Constraint\Schema;
+use Apitte\OpenApi\SchemaDefinition\Entity\Constraint\ValidationGroups;
+use Apitte\OpenApi\SchemaDefinition\Entity\Constraint\ValueDescriber;
 use ReflectionAttribute;
 use ReflectionProperty;
 use Symfony\Component\Validator\Constraint;
@@ -10,24 +17,48 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Describes Symfony validator constraints in OpenAPI schemas
  *
- * Requires symfony/validator, the entity adapter uses it only if the package is installed.
+ * Requires symfony/validator (e.g. via contributte/validator), the entity adapter uses it only if the package is installed.
+ * Constraints which cannot be expressed by a schema (e.g. Callback, Expression or checksums) are skipped,
+ * so the schema never rejects a value accepted by the validator.
  */
 class ConstraintSchemaMapper
 {
 
+	private readonly ValidationGroups $groups;
+
+	/** @var list<IConstraintDescriber> */
+	private readonly array $describers;
+
 	/**
-	 * Applies Symfony validator constraints of the property to its schema (e.g. length limits, patterns and formats)
+	 * @param list<string> $groups Validation groups, constraints of other groups are skipped
+	 */
+	public function __construct(
+		private readonly string $version = BaseDefinition::DEFAULT_VERSION,
+		array $groups = [Constraint::DEFAULT_GROUP],
+	)
+	{
+		$this->groups = new ValidationGroups($groups);
+		$this->describers = [
+			new ValueDescriber($version),
+			new ComparisonDescriber($version),
+			new FormatDescriber(),
+		];
+	}
+
+	/**
+	 * Applies Symfony validator constraints of the property to its schema
 	 *
 	 * @param mixed[] $schema
 	 * @return mixed[]
 	 */
 	public function apply(array $schema, ReflectionProperty $property): array
 	{
-		foreach ($property->getAttributes(Constraint::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-			$schema = $this->applyConstraint($schema, $attribute->newInstance());
-		}
+		$attributes = $property->getAttributes(Constraint::class, ReflectionAttribute::IS_INSTANCEOF);
 
-		return $schema;
+		return $this->applyConstraints(
+			$schema,
+			array_map(static fn (ReflectionAttribute $attribute): Constraint => $attribute->newInstance(), $attributes),
+		);
 	}
 
 	/**
@@ -36,122 +67,150 @@ class ConstraintSchemaMapper
 	 */
 	public function applyConstraint(array $schema, Constraint $constraint): array
 	{
-		switch (true) {
-			case $constraint instanceof Assert\NotBlank:
-				$schema['minLength'] = max(1, $schema['minLength'] ?? 1);
+		if (!$this->groups->includes($constraint)) {
+			return $schema;
+		}
 
-				break;
-			case $constraint instanceof Assert\Length:
-				if ($constraint->min !== null && $constraint->min > 0) {
-					$schema['minLength'] = $constraint->min;
-				}
+		foreach ($this->describers as $describer) {
+			$schema = $describer->describe($schema, $constraint);
+		}
 
-				if ($constraint->max !== null) {
-					$schema['maxLength'] = $constraint->max;
-				}
+		// Composite constraints
+		return match (true) {
+			$constraint instanceof Assert\All => $this->applyAll($schema, $constraint),
+			$constraint instanceof Assert\Collection => $this->applyCollection($schema, $constraint),
+			$constraint instanceof Assert\AtLeastOneOf => $this->applyAtLeastOneOf($schema, $constraint),
+			$constraint instanceof Assert\Sequentially, $constraint instanceof Assert\Compound => $this->applyConstraints(
+				$schema,
+				$this->getNestedConstraints($constraint),
+			),
+			default => $schema,
+		};
+	}
 
-				break;
-			case $constraint instanceof Assert\Count:
-				if ($constraint->min !== null) {
-					$schema['minItems'] = $constraint->min;
-				}
-
-				if ($constraint->max !== null) {
-					$schema['maxItems'] = $constraint->max;
-				}
-
-				break;
-			case $constraint instanceof Assert\Range:
-				if (is_int($constraint->min) || is_float($constraint->min)) {
-					$schema['minimum'] = $constraint->min;
-				}
-
-				if (is_int($constraint->max) || is_float($constraint->max)) {
-					$schema['maximum'] = $constraint->max;
-				}
-
-				break;
-			case $constraint instanceof Assert\GreaterThanOrEqual:
-				$schema['minimum'] = $constraint->value;
-
-				break;
-			case $constraint instanceof Assert\LessThanOrEqual:
-				$schema['maximum'] = $constraint->value;
-
-				break;
-			case $constraint instanceof Assert\Unique:
-				$schema['uniqueItems'] = true;
-
-				break;
-			case $constraint instanceof Assert\Choice:
-				if (is_array($constraint->choices)) {
-					$schema['enum'] = array_values($constraint->choices);
-				}
-
-				break;
-			case $constraint instanceof Assert\Regex:
-				if ($constraint->match && $constraint->pattern !== null) {
-					$schema['pattern'] = $this->convertPattern($constraint->pattern);
-				}
-
-				break;
-			case $constraint instanceof Assert\Email:
-				$schema['format'] = 'email';
-
-				break;
-			case $constraint instanceof Assert\Url:
-				$schema['format'] = 'uri';
-
-				break;
-			case $constraint instanceof Assert\Uuid:
-				$schema['format'] = 'uuid';
-
-				break;
-			case $constraint instanceof Assert\Hostname:
-				$schema['format'] = 'hostname';
-
-				break;
-			case $constraint instanceof Assert\Ip:
-				if (str_starts_with($constraint->version, Assert\Ip::V4)) {
-					$schema['format'] = 'ipv4';
-				} elseif (str_starts_with($constraint->version, Assert\Ip::V6)) {
-					$schema['format'] = 'ipv6';
-				} else {
-					$schema['anyOf'] = [['format' => 'ipv4'], ['format' => 'ipv6']];
-				}
-
-				break;
-			case $constraint instanceof Assert\All:
-				$items = is_array($schema['items'] ?? null) ? $schema['items'] : [];
-
-				$itemConstraints = is_array($constraint->constraints) ? $constraint->constraints : [$constraint->constraints];
-
-				foreach ($itemConstraints as $itemConstraint) {
-					if ($itemConstraint instanceof Constraint) {
-						$items = $this->applyConstraint($items, $itemConstraint);
-					}
-				}
-
-				$schema['items'] = $items;
-
-				break;
+	/**
+	 * @param mixed[] $schema
+	 * @param list<Constraint> $constraints
+	 * @return mixed[]
+	 */
+	private function applyConstraints(array $schema, array $constraints): array
+	{
+		foreach ($constraints as $constraint) {
+			$schema = $this->applyConstraint($schema, $constraint);
 		}
 
 		return $schema;
 	}
 
 	/**
-	 * Converts the PCRE pattern to the ECMA-262 pattern used by JSON Schema (strips delimiters and modifiers)
+	 * @param mixed[] $schema
+	 * @return mixed[]
 	 */
-	protected function convertPattern(string $pattern): string
+	private function applyAll(array $schema, Assert\All $constraint): array
 	{
-		if ($pattern === '') {
-			return $pattern;
+		$items = $this->applyConstraints(
+			is_array($schema['items'] ?? null) ? $schema['items'] : [],
+			$this->getNestedConstraints($constraint),
+		);
+
+		// An empty array would be serialized as a JSON array instead of an empty Schema Object
+		return $items !== [] ? [...$schema, 'items' => $items] : $schema;
+	}
+
+	/**
+	 * @param mixed[] $schema
+	 * @return mixed[]
+	 */
+	private function applyCollection(array $schema, Assert\Collection $constraint): array
+	{
+		/** @var array<int|string, mixed> $properties Numeric field names become integer keys */
+		$properties = [];
+		$required = [];
+
+		foreach ($constraint->fields as $name => $field) {
+			$fieldSchema = $this->applyConstraints([], $this->getNestedConstraints($field));
+
+			// An empty array would be serialized as a JSON array instead of an empty Schema Object
+			$properties[$name] = $fieldSchema === [] ? (object) [] : $fieldSchema;
+
+			if (!$constraint->allowMissingFields && !$field instanceof Assert\Optional) {
+				$required[] = (string) $name;
+			}
 		}
 
-		$end = strrpos($pattern, $pattern[0]);
+		$schema = $this->applyCollectionType($schema, $required);
 
-		return $end === false || $end === 0 ? $pattern : substr($pattern, 1, $end - 1);
+		return [
+			...$schema,
+			// A list (e.g. empty or with integer keys) would be serialized as a JSON array instead of an object
+			'properties' => array_is_list($properties) ? (object) $properties : $properties,
+			...($required !== [] ? ['required' => $required] : []),
+			...(!$constraint->allowExtraFields ? ['additionalProperties' => false] : []),
+		];
+	}
+
+	/**
+	 * Request bodies are decoded to PHP arrays, so JSON arrays are validated by Collection too
+	 *
+	 * Only a required field which is not an integer key rejects every JSON array. Collection skips null.
+	 *
+	 * @param mixed[] $schema
+	 * @param list<string> $required
+	 * @return mixed[]
+	 */
+	private function applyCollectionType(array $schema, array $required): array
+	{
+		$nullable = Schema::isNullable($schema);
+		$objectOnly = array_filter($required, static fn (string $name): bool => !ctype_digit($name)) !== [];
+		$types = $objectOnly ? ['object'] : ['object', 'array'];
+
+		if (Schema::isVersion31($this->version)) {
+			$types = $nullable ? [...$types, 'null'] : $types;
+
+			return [...$schema, 'type' => count($types) === 1 ? $types[0] : $types];
+		}
+
+		// OpenAPI 3.0 has no type lists, an untyped schema accepts both
+		if (!$objectOnly) {
+			unset($schema['type']);
+
+			return $schema;
+		}
+
+		return $nullable ? [...$schema, 'type' => 'object', 'nullable' => true] : [...$schema, 'type' => 'object'];
+	}
+
+	/**
+	 * @param mixed[] $schema
+	 * @return mixed[]
+	 */
+	private function applyAtLeastOneOf(array $schema, Assert\AtLeastOneOf $constraint): array
+	{
+		$alternatives = [];
+
+		foreach ($this->getNestedConstraints($constraint) as $nestedConstraint) {
+			$alternative = $this->applyConstraint([], $nestedConstraint);
+
+			// An indescribable alternative accepts anything, so the whole constraint cannot be described
+			if ($alternative === []) {
+				return $schema;
+			}
+
+			$alternatives[] = $alternative;
+		}
+
+		return $alternatives !== [] ? [...$schema, 'anyOf' => $alternatives] : $schema;
+	}
+
+	/**
+	 * @return list<Constraint>
+	 */
+	private function getNestedConstraints(Constraint $constraint): array
+	{
+		$nested = property_exists($constraint, 'constraints') ? $constraint->constraints : [];
+		$nested = is_array($nested) ? $nested : [$nested];
+
+		return array_values(array_filter($nested, static fn (mixed $item): bool => $item instanceof Constraint));
 	}
 
 }

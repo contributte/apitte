@@ -5,6 +5,9 @@ namespace Apitte\OpenApi\SchemaDefinition\Entity;
 use Apitte\Core\Exception\Logical\InvalidArgumentException;
 use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\OpenApi\SchemaDefinition\BaseDefinition;
+use Apitte\OpenApi\SchemaDefinition\Entity\Constraint\CascadeResolver;
+use Apitte\OpenApi\SchemaDefinition\Entity\Constraint\Schema;
+use Apitte\OpenApi\SchemaDefinition\Entity\Constraint\ValidationGroups;
 use BackedEnum;
 use DateTimeInterface;
 use Nette\Utils\Reflection;
@@ -23,6 +26,20 @@ use UnitEnum;
 
 class EntityAdapter implements IEntityAdapter
 {
+
+	/**
+	 * Constraints of nested objects are described only if the validator cascades into them
+	 */
+	private bool $describeConstraints = true;
+
+	/**
+	 * @param list<string> $validationGroups Validation groups of constraints described in schemas (if symfony/validator is installed)
+	 */
+	public function __construct(
+		private array $validationGroups = ['Default'],
+	)
+	{
+	}
 
 	/**
 	 * @return mixed[]
@@ -171,10 +188,18 @@ class EntityAdapter implements IEntityAdapter
 				}
 			}
 
-			$data[$property->getName()] = $this->applyConstraints(
-				$this->getMetadata($propertyType, $version),
-				$property,
-			);
+			$describeConstraints = $this->describeConstraints;
+			$this->describeConstraints = $describeConstraints && $this->isCascaded($property, $ref);
+
+			try {
+				$metadata = $this->getMetadata($propertyType, $version);
+			} finally {
+				$this->describeConstraints = $describeConstraints;
+			}
+
+			$data[$property->getName()] = $describeConstraints
+				? $this->applyConstraints($metadata, $property, $version)
+				: $metadata;
 		}
 
 		return $data;
@@ -208,14 +233,33 @@ class EntityAdapter implements IEntityAdapter
 	 * @param mixed[] $schema
 	 * @return mixed[]
 	 */
-	protected function applyConstraints(array $schema, ReflectionProperty $property): array
+	protected function applyConstraints(
+		array $schema,
+		ReflectionProperty $property,
+		string $version = BaseDefinition::DEFAULT_VERSION,
+	): array
 	{
 		// symfony/validator is an optional dependency
 		if (!class_exists(Constraint::class)) {
 			return $schema;
 		}
 
-		return (new ConstraintSchemaMapper())->apply($schema, $property);
+		return (new ConstraintSchemaMapper($version, $this->validationGroups))->apply($schema, $property);
+	}
+
+	/**
+	 * Whether the validator cascades into the object of the property (Valid or Cascade), if symfony/validator is installed
+	 *
+	 * @param ReflectionClass<object> $class
+	 */
+	protected function isCascaded(ReflectionProperty $property, ReflectionClass $class): bool
+	{
+		// symfony/validator is an optional dependency
+		if (!class_exists(Constraint::class)) {
+			return false;
+		}
+
+		return (new CascadeResolver(new ValidationGroups($this->validationGroups)))->isCascaded($property, $class);
 	}
 
 	/**
@@ -353,6 +397,11 @@ class EntityAdapter implements IEntityAdapter
 	 */
 	private function applyNullable(array $schema, string $version): array
 	{
+		// Enum keyword lists all accepted values, including null
+		if (isset($schema['enum']) && is_array($schema['enum']) && !in_array(null, $schema['enum'], true)) {
+			$schema['enum'][] = null;
+		}
+
 		if (!$this->isVersion31($version)) {
 			// "nullable" stays the first key — generated documents are compared as-is
 			return array_merge(['nullable' => true], $schema);
@@ -392,7 +441,7 @@ class EntityAdapter implements IEntityAdapter
 
 	private function isVersion31(string $version): bool
 	{
-		return version_compare($version, '3.1', '>=');
+		return Schema::isVersion31($version);
 	}
 
 }

@@ -246,15 +246,48 @@ Entity is loaded by reflection, it loads all public properties using `EntityAdap
 
 | Constraint | Schema |
 |---|---|
-| `NotBlank` | `minLength: 1` |
-| `Length` | `minLength`, `maxLength` |
+| `NotBlank` | `minLength: 1` (`minItems: 1` for arrays) |
+| `Length` | `minLength`, `maxLength` (only when counting code points in UTF-8, `maxLength` not with `normalizer`) |
 | `Count` | `minItems`, `maxItems` |
-| `Range`, `GreaterThanOrEqual`, `LessThanOrEqual` | `minimum`, `maximum` |
-| `Unique` | `uniqueItems` |
-| `Choice` | `enum` |
-| `Regex` | `pattern` (without delimiters) |
-| `Email`, `Url`, `Uuid`, `Hostname`, `Ip` | `format` |
+| `Range`, `GreaterThanOrEqual`, `LessThanOrEqual`, `PositiveOrZero`, `NegativeOrZero` | `minimum`, `maximum` |
+| `GreaterThan`, `LessThan`, `Positive`, `Negative` | `exclusiveMinimum`, `exclusiveMaximum` (booleans in OpenAPI 3.0, numbers in 3.1) |
+| `DivisibleBy` | `multipleOf` (only integers of integer properties, floats are compared with a tolerance) |
+| `IdenticalTo` | `enum` with the single value |
+| `EqualTo` | `enum` with the single value (only non-numeric strings of string properties, the comparison is loose) |
+| `NotEqualTo` | `not` with `enum` of the value |
+| `NotIdenticalTo` | `not` with `enum` of the value (only strings of string properties and booleans of boolean properties, JSON Schema compares numbers by value) |
+| `IsTrue`, `IsFalse` | `enum: [true]` / `enum: [false]` of booleans, `[1]` / `[0]` of integers, `['1']` / `['0']` of strings |
+| `IsNull` | `enum: [null]` |
+| `Type` | nullable `type` of otherwise untyped schemas (e.g. array items), `array` and `list` as array or object, `numeric` is not described |
+| `Choice` | `enum` (`items.enum`, `minItems` and `maxItems` for multiple choices; not with objects such as enum cases) |
+| `Regex` | `pattern` converted to ECMA-262 (only a safe subset of PCRE, not with modifiers other than `u`, `D`, `U` and `S` or with `normalizer`) |
+| `Email`, `Uuid`, `Ip`, `Date` | `format` (not with `normalizer`, `Email` only in the `strict` mode, `Uuid` only if strict) |
+| `Ulid`, `MacAddress`, `Week`, `Isin`, `Country`, `Currency` | `pattern` (the format only, checksums and code lists are not described) |
 | `All` | constraints of `items` |
+| `Collection` | `properties`, `required` and `additionalProperties`, `type: object` only with a required non-integer field (request bodies are decoded to PHP arrays, so JSON arrays may be valid too) |
+| `AtLeastOneOf` | `anyOf` |
+| `Sequentially`, `Compound` | nested constraints |
+
+Comparisons with a `propertyPath` or with non-numeric values (e.g. dates) are not described, the stricter of several limits (including lengths and counts) is kept.
+Validators of most constraints skip `null`, so `enum` of nullable properties includes `null`.
+Constraints which cannot be expressed by a schema are skipped, so the schema never rejects a value accepted by the validator:
+`Callback`, `Expression`, `ExpressionSyntax`, `When`, `NotCompromisedPassword`, `PasswordStrength`, `NoSuspiciousCharacters`,
+`Charset`, `WordCount`, `Json`, `Yaml`, `Luhn`, `Iban`, `Bic`, `Isbn`, `Issn`, `CardScheme`, `CssColor`, `Cidr`, `Language`, `Locale`,
+`Timezone`, `DateTime` and `Time` (their formats differ from JSON Schema formats), `Hostname` (accepts a trailing dot), `Url` (accepts e.g. `[]` in queries),
+`Unique` (compares strictly, unlike `uniqueItems`), `File`, `Image`, `Video`, `NotNull` and `Blank`.
+
+The converted `pattern` allows a trailing newline unless the `D` modifier is used (`$` matches before it in PCRE).
+Patterns with the `u` modifier may use Unicode general categories (`\p{L}`), so they need a JSON Schema validator using the `u` flag.
+`Email` is described only in the `strict` mode, the `html5` and `loose` modes accept addresses invalid by RFC 5321 (e.g. `a..b@example.com`).
+Nested entities are described by their types, their constraints only if the validator cascades into them (`Valid` or `Cascade`).
+
+Only constraints of the `Default` validation group are described. If you validate request entities with other groups
+(`SymfonyValidator::setGroups()`), describe the same groups in the schema:
+
+```yaml
+services:
+    api.openapi.entityAdapter: Apitte\OpenApi\SchemaDefinition\Entity\EntityAdapter(validationGroups: [Default, input])
+```
 
 You can redefine entity adapter by interface. `getMetadata()` receives the document's
 OpenAPI version as its second argument — a custom implementation is responsible for

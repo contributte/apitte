@@ -56,6 +56,18 @@ final class DateTimeTypeMapperTest extends TestCase
 		Assert::exception(function () use ($mapper): void {
 			$mapper->normalize('2010-12-07T23:00:00');
 		}, InvalidArgumentTypeException::class);
+
+		Assert::exception(function () use ($mapper): void {
+			$mapper->normalize('2024-02-31T00:00:00+00:00');
+		}, InvalidArgumentTypeException::class);
+
+		Assert::exception(function () use ($mapper): void {
+			$mapper->normalize('2024-13-01T00:00:00+00:00');
+		}, InvalidArgumentTypeException::class);
+
+		Assert::exception(function () use ($mapper): void {
+			$mapper->normalize('2024-01-01T25:00:00+00:00');
+		}, InvalidArgumentTypeException::class);
 	}
 
 }

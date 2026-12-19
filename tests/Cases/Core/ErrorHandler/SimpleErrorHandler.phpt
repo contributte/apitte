@@ -96,3 +96,24 @@ Toolkit::test(function (): void {
 		));
 	}, ClientErrorException::class, 'test');
 });
+
+// Error conversion - message with invalid UTF-8
+Toolkit::test(function (): void {
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	$handler = new SimpleErrorHandler();
+	$response = $handler->handle(new DispatchError(
+		new ClientErrorException("Invalid value \xC3\x28", ApiResponse::S400_BAD_REQUEST, null, ['value' => "\xFF", 'ratio' => INF]),
+		$request
+	));
+
+	Assert::same(400, $response->getStatusCode());
+	Assert::same(
+		[
+			'status' => 'error',
+			'code' => 400,
+			'message' => "Invalid value \u{FFFD}(",
+			'context' => ['value' => "\u{FFFD}", 'ratio' => 0],
+		],
+		$response->getJsonBody()
+	);
+});

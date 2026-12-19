@@ -10,6 +10,7 @@ use Apitte\Core\Http\ApiResponse;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
 use Nette\Utils\Json;
+use Override;
 use Throwable;
 
 class SimpleErrorHandler implements IErrorHandler
@@ -22,6 +23,7 @@ class SimpleErrorHandler implements IErrorHandler
 		$this->catchException = $catchException;
 	}
 
+	#[Override]
 	public function handle(DispatchError $dispatchError): ApiResponse
 	{
 		$error = $dispatchError->getError();

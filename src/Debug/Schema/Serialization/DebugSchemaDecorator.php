@@ -4,10 +4,12 @@ namespace Apitte\Debug\Schema\Serialization;
 
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\Schema\Serialization\IDecorator;
+use Override;
 
 class DebugSchemaDecorator implements IDecorator
 {
 
+	#[Override]
 	public function decorate(SchemaBuilder $builder): SchemaBuilder
 	{
 		foreach ($builder->getControllers() as $controller) {

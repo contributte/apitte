@@ -6,10 +6,12 @@ use Apitte\Core\Exception\Logical\InvalidSchemaException;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\Utils\Helpers;
+use Override;
 
 class FullpathValidation implements IValidation
 {
 
+	#[Override]
 	public function validate(SchemaBuilder $builder): void
 	{
 		$this->validateDuplicities($builder);

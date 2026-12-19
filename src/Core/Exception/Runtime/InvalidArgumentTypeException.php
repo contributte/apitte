@@ -7,11 +7,11 @@ use Apitte\Core\Exception\RuntimeException;
 class InvalidArgumentTypeException extends RuntimeException
 {
 
-	public const TYPE_INTEGER = 'int';
-	public const TYPE_FLOAT = 'float';
-	public const TYPE_BOOLEAN = 'bool';
-	public const TYPE_DATETIME = 'datetime';
-	public const TYPE_ENUM = 'enum';
+	public const string TYPE_INTEGER = 'int';
+	public const string TYPE_FLOAT = 'float';
+	public const string TYPE_BOOLEAN = 'bool';
+	public const string TYPE_DATETIME = 'datetime';
+	public const string TYPE_ENUM = 'enum';
 
 	public function __construct(
 		private readonly string $type,

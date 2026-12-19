@@ -5,6 +5,7 @@ namespace Apitte\Core\Decorator;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Core\Mapping\RequestEntityMapping;
+use Override;
 
 class RequestEntityDecorator implements IRequestDecorator
 {
@@ -15,6 +16,7 @@ class RequestEntityDecorator implements IRequestDecorator
 	{
 	}
 
+	#[Override]
 	public function decorateRequest(ApiRequest $request, ApiResponse $response): ApiRequest
 	{
 		return $this->mapping->map($request, $response);

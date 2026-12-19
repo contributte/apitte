@@ -8,6 +8,7 @@ use Apitte\OpenApi\SchemaDefinition\IDefinition;
 use Apitte\OpenApi\SchemaDefinition\IVersionAwareDefinition;
 use Contributte\OpenApi\Schema\OpenApi;
 use Contributte\OpenApi\Utils\Helpers;
+use Override;
 
 class SchemaBuilder implements ISchemaBuilder
 {
@@ -20,6 +21,7 @@ class SchemaBuilder implements ISchemaBuilder
 		$this->definitions[] = $definition;
 	}
 
+	#[Override]
 	public function build(): OpenApi
 	{
 		return OpenApi::fromArray($this->loadDefinitions());

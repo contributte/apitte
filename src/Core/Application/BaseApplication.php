@@ -9,12 +9,13 @@ use Apitte\Core\Http\ApiResponse;
 use Contributte\Psr7\Psr7Response;
 use Contributte\Psr7\Psr7ServerRequestFactory;
 use InvalidArgumentException;
+use Override;
 use Throwable;
 
 abstract class BaseApplication implements IApplication
 {
 
-	private const UNIQUE_HEADERS = [
+	private const array UNIQUE_HEADERS = [
 		'content-type',
 	];
 
@@ -24,6 +25,7 @@ abstract class BaseApplication implements IApplication
 	{
 	}
 
+	#[Override]
 	public function run(): void
 	{
 		try {
@@ -38,6 +40,7 @@ abstract class BaseApplication implements IApplication
 		$this->runWith($request);
 	}
 
+	#[Override]
 	public function runWith(ApiRequest $request): void
 	{
 		try {

@@ -10,7 +10,7 @@ class ContentNegotiation
 {
 
 	// Attributes in ApiRequest
-	public const ATTR_SKIP = 'apitte.negotiation.skip';
+	public const string ATTR_SKIP = 'apitte.negotiation.skip';
 
 	/** @var INegotiator[] */
 	protected array $negotiators = [];

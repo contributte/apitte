@@ -10,6 +10,7 @@ use Apitte\Core\Http\RequestAttributes;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\UI\Controller\IController;
 use Nette\DI\Container;
+use Override;
 
 class ServiceHandler implements IHandler
 {
@@ -20,6 +21,7 @@ class ServiceHandler implements IHandler
 	{
 	}
 
+	#[Override]
 	public function handle(ApiRequest $request, ApiResponse $response): mixed
 	{
 		// Create and trigger callback

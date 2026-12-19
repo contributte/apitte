@@ -6,6 +6,7 @@ use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Nette\DI\Container;
+use Override;
 
 class RendererTransformer extends AbstractTransformer
 {
@@ -21,6 +22,7 @@ class RendererTransformer extends AbstractTransformer
 	 *
 	 * @param mixed[] $context
 	 */
+	#[Override]
 	public function transform(ApiRequest $request, ApiResponse $response, array $context = []): ApiResponse
 	{
 		// Return immediately if context hasn't defined renderer

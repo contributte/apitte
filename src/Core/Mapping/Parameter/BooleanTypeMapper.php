@@ -3,6 +3,7 @@
 namespace Apitte\Core\Mapping\Parameter;
 
 use Apitte\Core\Exception\Runtime\InvalidArgumentTypeException;
+use Override;
 
 class BooleanTypeMapper implements ITypeMapper
 {
@@ -10,6 +11,7 @@ class BooleanTypeMapper implements ITypeMapper
 	/**
 	 * @inheritDoc
 	 */
+	#[Override]
 	public function normalize(mixed $value, array $options = []): ?bool
 	{
 		if ($value === 'true' || $value === true) {

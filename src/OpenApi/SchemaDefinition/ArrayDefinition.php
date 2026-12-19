@@ -2,6 +2,8 @@
 
 namespace Apitte\OpenApi\SchemaDefinition;
 
+use Override;
+
 class ArrayDefinition implements IDefinition
 {
 
@@ -17,6 +19,7 @@ class ArrayDefinition implements IDefinition
 	/**
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function load(): array
 	{
 		return $this->data;

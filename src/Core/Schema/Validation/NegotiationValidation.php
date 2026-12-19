@@ -4,11 +4,13 @@ namespace Apitte\Core\Schema\Validation;
 
 use Apitte\Core\Exception\Logical\InvalidSchemaException;
 use Apitte\Core\Schema\SchemaBuilder;
+use Override;
 use ReflectionClass;
 
 class NegotiationValidation implements IValidation
 {
 
+	#[Override]
 	public function validate(SchemaBuilder $builder): void
 	{
 		foreach ($builder->getControllers() as $controller) {

@@ -17,6 +17,7 @@ use Apitte\Core\Router\IRouter;
 use Apitte\Negotiation\Http\ArrayEntity;
 use Apitte\Negotiation\Http\MappingEntity;
 use Apitte\Negotiation\Http\ScalarEntity;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
 
@@ -32,6 +33,7 @@ class DecoratedDispatcher extends CoreDispatcher
 		parent::__construct($router, $handler);
 	}
 
+	#[Override]
 	public function dispatch(ApiRequest $request, ApiResponse $response): ApiResponse
 	{
 		try {
@@ -63,6 +65,7 @@ class DecoratedDispatcher extends CoreDispatcher
 		return $response;
 	}
 
+	#[Override]
 	protected function handle(ApiRequest $request, ApiResponse $response): ApiResponse
 	{
 		// Pass endpoint to response

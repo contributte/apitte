@@ -5,10 +5,12 @@ namespace Apitte\Core\Schema\Validation;
 use Apitte\Core\Exception\Logical\InvalidSchemaException;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\Utils\Regex;
+use Override;
 
 class ControllerPathValidation implements IValidation
 {
 
+	#[Override]
 	public function validate(SchemaBuilder $builder): void
 	{
 		$this->validateSlashes($builder);

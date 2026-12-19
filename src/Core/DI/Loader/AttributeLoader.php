@@ -18,6 +18,7 @@ use Apitte\Core\Schema\EndpointRequestBody;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\UI\Controller\IController;
 use Nette\Neon\Neon;
+use Override;
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -29,6 +30,7 @@ class AttributeLoader extends AbstractContainerLoader
 		'services' => [],
 	];
 
+	#[Override]
 	public function load(SchemaBuilder $builder): SchemaBuilder
 	{
 		// Find all controllers by type (interface, annotation)

@@ -104,9 +104,14 @@ abstract class BasicEntity extends AbstractEntity
 	protected function fromBodyRequest(ApiRequest $request): self
 	{
 		try {
-			$body = (array) $request->getJsonBodyCopy(true);
+			$body = $request->getJsonBodyCopy(true);
 		} catch (JsonException $ex) {
 			throw new ClientErrorException('Invalid json data', 400, $ex);
+		}
+
+		// Entity can be created only from JSON object (empty object is decoded as empty array)
+		if (!is_array($body) || ($body !== [] && array_is_list($body))) {
+			throw new ClientErrorException('Invalid json data, object expected', 400);
 		}
 
 		return $this->factory($body);

@@ -56,6 +56,11 @@ class RequestEntityMapping
 			return null;
 		}
 
+		// Optional request body may be omitted
+		if (!$requestBody->isRequired() && in_array($request->getMethod(), [Endpoint::METHOD_POST, Endpoint::METHOD_PUT, Endpoint::METHOD_PATCH], true) && $this->isBodyEmpty($request)) {
+			return null;
+		}
+
 		$entity = new $entityClass();
 
 		// Allow modify entity in extended class
@@ -71,6 +76,12 @@ class RequestEntityMapping
 		}
 
 		return $entity;
+	}
+
+	protected function isBodyEmpty(ApiRequest $request): bool
+	{
+		// Size of stream is not always known (e.g. php://input)
+		return ($request->getBody()->getSize() ?? strlen($request->getContentsCopy())) === 0;
 	}
 
 	protected function modify(object $entity, ApiRequest $request): object|null

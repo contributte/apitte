@@ -6,6 +6,7 @@ use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Negotiation\Transformer\AbstractTransformer;
 use GuzzleHttp\Psr7\Utils;
+use Override;
 
 class DebugTransformer extends AbstractTransformer
 {
@@ -22,6 +23,7 @@ class DebugTransformer extends AbstractTransformer
 	/**
 	 * @param mixed[] $context
 	 */
+	#[Override]
 	public function transform(ApiRequest $request, ApiResponse $response, array $context = []): ApiResponse
 	{
 		$tmp = clone $response;

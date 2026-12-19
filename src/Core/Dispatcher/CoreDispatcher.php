@@ -8,6 +8,7 @@ use Apitte\Core\Handler\IHandler;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Core\Router\IRouter;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 
 class CoreDispatcher implements IDispatcher
@@ -20,6 +21,7 @@ class CoreDispatcher implements IDispatcher
 	{
 	}
 
+	#[Override]
 	public function dispatch(ApiRequest $request, ApiResponse $response): ApiResponse
 	{
 		// Try match request to our routes

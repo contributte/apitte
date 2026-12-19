@@ -16,6 +16,7 @@ use Apitte\Negotiation\DI\NegotiationPlugin;
 use Nette\PhpGenerator\Literal;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
+use Override;
 use Tracy\Bar;
 use Tracy\BlueScreen;
 use Tracy\Debugger;
@@ -26,6 +27,7 @@ use Tracy\Debugger;
 class DebugPlugin extends Plugin
 {
 
+	#[Override]
 	public static function getName(): string
 	{
 		return 'debug';
@@ -34,6 +36,7 @@ class DebugPlugin extends Plugin
 	/**
 	 * Register services
 	 */
+	#[Override]
 	public function loadPluginConfiguration(): void
 	{
 		if (!class_exists(Debugger::class)) {
@@ -62,6 +65,7 @@ class DebugPlugin extends Plugin
 		ValidationBlueScreen::register(Debugger::getBlueScreen());
 	}
 
+	#[Override]
 	public function beforePluginCompile(): void
 	{
 		$builder = $this->getContainerBuilder();
@@ -83,6 +87,7 @@ class DebugPlugin extends Plugin
 		}
 	}
 
+	#[Override]
 	protected function getConfigSchema(): Schema
 	{
 		return Expect::from(new DebugConfig());

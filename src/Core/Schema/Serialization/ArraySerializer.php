@@ -10,6 +10,7 @@ use Apitte\Core\Schema\Hierarchy\HierarchyBuilder;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\Utils\Helpers;
 use Apitte\Core\Utils\Regex;
+use Override;
 
 class ArraySerializer implements ISerializer
 {
@@ -17,6 +18,7 @@ class ArraySerializer implements ISerializer
 	/**
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function serialize(SchemaBuilder $builder): array
 	{
 		$hierarchyBuilder = new HierarchyBuilder($builder->getControllers());

@@ -5,14 +5,14 @@ namespace Apitte\Core\Schema;
 class EndpointParameter
 {
 
-	public const TYPE_STRING = 'string';
-	public const TYPE_INTEGER = 'int';
-	public const TYPE_FLOAT = 'float';
-	public const TYPE_BOOLEAN = 'bool';
-	public const TYPE_DATETIME = 'datetime';
-	public const TYPE_ENUM = 'enum';
+	public const string TYPE_STRING = 'string';
+	public const string TYPE_INTEGER = 'int';
+	public const string TYPE_FLOAT = 'float';
+	public const string TYPE_BOOLEAN = 'bool';
+	public const string TYPE_DATETIME = 'datetime';
+	public const string TYPE_ENUM = 'enum';
 
-	public const TYPES = [
+	public const array TYPES = [
 		self::TYPE_STRING,
 		self::TYPE_INTEGER,
 		self::TYPE_FLOAT,
@@ -21,12 +21,12 @@ class EndpointParameter
 		self::TYPE_ENUM,
 	];
 
-	public const IN_QUERY = 'query';
-	public const IN_COOKIE = 'cookie';
-	public const IN_HEADER = 'header';
-	public const IN_PATH = 'path';
+	public const string IN_QUERY = 'query';
+	public const string IN_COOKIE = 'cookie';
+	public const string IN_HEADER = 'header';
+	public const string IN_PATH = 'path';
 
-	public const IN = [
+	public const array IN = [
 		self::IN_QUERY,
 		self::IN_COOKIE,
 		self::IN_HEADER,

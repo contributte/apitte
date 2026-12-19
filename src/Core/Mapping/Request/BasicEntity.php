@@ -7,6 +7,7 @@ use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Mapping\TReflectionProperties;
 use Apitte\Core\Schema\Endpoint;
 use Nette\Utils\JsonException;
+use Override;
 use TypeError;
 
 /**
@@ -22,6 +23,7 @@ abstract class BasicEntity extends AbstractEntity
 	/**
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function getRequestProperties(): array
 	{
 		return $this->getProperties();
@@ -30,6 +32,7 @@ abstract class BasicEntity extends AbstractEntity
 	/**
 	 * @return BasicEntity<TKey, TValue>|null
 	 */
+	#[Override]
 	public function fromRequest(ApiRequest $request): ?IRequestEntity
 	{
 		if (in_array($request->getMethod(), [Endpoint::METHOD_POST, Endpoint::METHOD_PUT, Endpoint::METHOD_PATCH], true)) {

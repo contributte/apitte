@@ -3,6 +3,7 @@
 namespace Apitte\Core\Mapping\Response;
 
 use Apitte\Core\Mapping\TReflectionProperties;
+use Override;
 
 /**
  * @template TKey of string|int
@@ -17,6 +18,7 @@ abstract class BasicEntity extends AbstractEntity
 	/**
 	 * @return array<string, array<string, mixed>>
 	 */
+	#[Override]
 	public function getResponseProperties(): array
 	{
 		return $this->getProperties();
@@ -25,6 +27,7 @@ abstract class BasicEntity extends AbstractEntity
 	/**
 	 * @return array<TKey, TValue>
 	 */
+	#[Override]
 	public function toResponse(): array
 	{
 		return $this->toArray();

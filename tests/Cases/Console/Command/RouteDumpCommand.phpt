@@ -55,7 +55,7 @@ Toolkit::test(function (): void {
 
 	$command->run($input, $output);
 
-	$result = trim(implode("\n", array_map(static fn (string $line): string => rtrim($line), explode("\n", $output->fetch()))));
+	$result = trim(implode("\n", array_map(rtrim(...), explode("\n", $output->fetch()))));
 
 	$expected = <<<'EOD'
 Method Path          Handler         Parameters

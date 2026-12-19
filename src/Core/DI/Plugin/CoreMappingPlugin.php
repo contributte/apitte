@@ -18,6 +18,7 @@ use Apitte\Core\Mapping\Validator\IEntityValidator;
 use Apitte\Core\Schema\EndpointParameter;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
+use Override;
 
 /**
  * @extends Plugin<CoreMappingConfig>
@@ -35,6 +36,7 @@ class CoreMappingPlugin extends Plugin
 		'enum' => EnumTypeMapper::class,
 	];
 
+	#[Override]
 	public static function getName(): string
 	{
 		return 'mapping';
@@ -43,6 +45,7 @@ class CoreMappingPlugin extends Plugin
 	/**
 	 * Register services
 	 */
+	#[Override]
 	public function loadPluginConfiguration(): void
 	{
 		$builder = $this->getContainerBuilder();
@@ -89,6 +92,7 @@ class CoreMappingPlugin extends Plugin
 		return array_merge(EndpointParameter::TYPES, $configuredTypes);
 	}
 
+	#[Override]
 	protected function getConfigSchema(): Schema
 	{
 		return Expect::from(new CoreMappingConfig(), [

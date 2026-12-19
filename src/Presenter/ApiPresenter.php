@@ -11,6 +11,7 @@ use Nette\Application\Request;
 use Nette\Application\Response;
 use Nette\Application\Responses\CallbackResponse;
 use Nette\Http\Request as HttpRequest;
+use Override;
 
 class ApiPresenter implements IPresenter
 {
@@ -22,6 +23,7 @@ class ApiPresenter implements IPresenter
 	{
 	}
 
+	#[Override]
 	public function run(Request $request): Response
 	{
 		$url = $this->request->getUrl();

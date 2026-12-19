@@ -3,6 +3,7 @@
 namespace Apitte\Core\Mapping\Parameter;
 
 use Apitte\Core\Exception\Runtime\InvalidArgumentTypeException;
+use Override;
 
 class FloatTypeMapper implements ITypeMapper
 {
@@ -10,6 +11,7 @@ class FloatTypeMapper implements ITypeMapper
 	/**
 	 * @inheritDoc
 	 */
+	#[Override]
 	public function normalize(mixed $value, array $options = []): ?float
 	{
 		if (is_string($value)) {

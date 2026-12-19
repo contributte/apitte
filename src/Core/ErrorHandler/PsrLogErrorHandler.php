@@ -7,6 +7,7 @@ use Apitte\Core\Exception\Api\ServerErrorException;
 use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Exception\Runtime\SnapshotException;
 use Apitte\Core\Http\ApiResponse;
+use Override;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 
@@ -19,6 +20,7 @@ class PsrLogErrorHandler extends SimpleErrorHandler
 	{
 	}
 
+	#[Override]
 	public function handle(DispatchError $dispatchError): ApiResponse
 	{
 		$error = $dispatchError->getError();

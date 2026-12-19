@@ -4,6 +4,7 @@ namespace Apitte\Core\Mapping\Validator;
 
 use Apitte\Core\Exception\Api\ValidationException;
 use Apitte\Core\Mapping\Request\BasicEntity;
+use Override;
 use ReflectionObject;
 
 class BasicValidator implements IEntityValidator
@@ -13,6 +14,7 @@ class BasicValidator implements IEntityValidator
 	 * @throws ValidationException
 	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.TypeHintDeclaration.MissingParameterTypeHint
 	 */
+	#[Override]
 	public function validate(object $entity): void
 	{
 		// Only BasicEntity implements required method for

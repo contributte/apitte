@@ -4,6 +4,7 @@ namespace Apitte\OpenApi\SchemaDefinition;
 
 use Apitte\Core\Exception\Logical\InvalidStateException;
 use Nette\Neon\Neon;
+use Override;
 
 class NeonDefinition implements IDefinition
 {
@@ -17,6 +18,7 @@ class NeonDefinition implements IDefinition
 	/**
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function load(): array
 	{
 		$input = file_get_contents($this->file);

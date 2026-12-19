@@ -93,9 +93,7 @@ class HierarchyBuilder
 	 */
 	private function addNode(string $path): HierarchicalNode
 	{
-		if (!isset($this->nodes[$path])) {
-			$this->nodes[$path] = new HierarchicalNode($path);
-		}
+		$this->nodes[$path] ??= new HierarchicalNode($path);
 
 		return $this->nodes[$path];
 	}

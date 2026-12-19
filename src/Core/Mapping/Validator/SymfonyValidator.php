@@ -3,6 +3,7 @@
 namespace Apitte\Core\Mapping\Validator;
 
 use Apitte\Core\Exception\Api\ValidationException;
+use Override;
 use Symfony\Component\Validator\ConstraintValidatorFactoryInterface;
 use Symfony\Component\Validator\Validation;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -46,6 +47,7 @@ class SymfonyValidator implements IEntityValidator
 	 * @throws ValidationException
 	 * @phpcsSuppress SlevomatCodingStandard.TypeHints.TypeHintDeclaration.MissingParameterTypeHint
 	 */
+	#[Override]
 	public function validate(object $entity): void
 	{
 		$validatorBuilder = Validation::createValidatorBuilder();

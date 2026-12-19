@@ -5,6 +5,7 @@ namespace Apitte\Console\Command;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\Schema;
+use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\Table;
@@ -17,9 +18,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 class RouteDumpCommand extends Command
 {
 
-	public const NAME = 'apitte:route:dump';
+	public const string NAME = 'apitte:route:dump';
 
-	private const TABLE_HEADER = ['Method', 'Path', 'Handler', ' ', 'Parameters'];
+	private const array TABLE_HEADER = ['Method', 'Path', 'Handler', ' ', 'Parameters'];
 
 	public function __construct(
 		private readonly Schema $schema,
@@ -28,12 +29,14 @@ class RouteDumpCommand extends Command
 		parent::__construct();
 	}
 
+	#[Override]
 	protected function configure(): void
 	{
 		$this->setName(self::NAME);
 		$this->setDescription('Lists all endpoints registered in application');
 	}
 
+	#[Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int
 	{
 		$endpoints = $this->schema->getEndpoints();

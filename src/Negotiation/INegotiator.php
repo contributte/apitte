@@ -8,7 +8,7 @@ use Apitte\Core\Http\ApiResponse;
 interface INegotiator
 {
 
-	public const RENDERER = '#';
+	public const string RENDERER = '#';
 
 	/**
 	 * @param mixed[] $context

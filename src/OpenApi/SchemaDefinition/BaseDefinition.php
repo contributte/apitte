@@ -2,13 +2,15 @@
 
 namespace Apitte\OpenApi\SchemaDefinition;
 
+use Override;
+
 class BaseDefinition implements IDefinition
 {
 
 	/**
 	 * Version assumed when none is configured. Kept for backward compatibility.
 	 */
-	public const DEFAULT_VERSION = '3.0.2';
+	public const string DEFAULT_VERSION = '3.0.2';
 
 	public function __construct(
 		private readonly string $version = self::DEFAULT_VERSION,
@@ -19,6 +21,7 @@ class BaseDefinition implements IDefinition
 	/**
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function load(): array
 	{
 		return [

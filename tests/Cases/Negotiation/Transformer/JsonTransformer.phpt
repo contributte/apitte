@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../../../bootstrap.php';
 
+use Apitte\Core\Exception\Api\ClientErrorException;
 use Apitte\Core\Exception\Api\ServerErrorException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
@@ -36,4 +37,17 @@ Toolkit::test(function (): void {
 	$response->getBody()->rewind();
 
 	Assert::equal('{"exception":"Test exception","context":"foo"}', $response->getContents());
+});
+
+// Encode exception with invalid UTF-8 in message
+Toolkit::test(function (): void {
+	$transformer = new JsonTransformer();
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+
+	$response = $transformer->transform($request, $response, ['exception' => new ClientErrorException("Invalid \xFF", 422)]);
+	$response->getBody()->rewind();
+
+	Assert::same(422, $response->getStatusCode());
+	Assert::contains("\"Invalid \u{FFFD}\"", $response->getContents());
 });

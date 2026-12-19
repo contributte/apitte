@@ -24,4 +24,17 @@ final class Helpers
 		return $callback;
 	}
 
+	/**
+	 * Encode error response data to JSON, which cannot fail (e.g. on invalid UTF-8 in exception message or INF/NAN in context)
+	 *
+	 * Error response must be sent even if the data are not encodable, otherwise the original error would be lost.
+	 */
+	public static function encodeError(mixed $data): string
+	{
+		return (string) json_encode(
+			$data,
+			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR
+		);
+	}
+
 }

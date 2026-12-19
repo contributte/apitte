@@ -7,9 +7,9 @@ use Apitte\Core\Exception\Api\ServerErrorException;
 use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Exception\Runtime\SnapshotException;
 use Apitte\Core\Http\ApiResponse;
+use Apitte\Core\Utils\Helpers;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
-use Nette\Utils\Json;
 use Throwable;
 
 class SimpleErrorHandler implements IErrorHandler
@@ -59,7 +59,7 @@ class SimpleErrorHandler implements IErrorHandler
 			$data['context'] = $context;
 		}
 
-		$body = Utils::streamFor(Json::encode($data));
+		$body = Utils::streamFor(Helpers::encodeError($data));
 
 		$response = new ApiResponse(new Response());
 

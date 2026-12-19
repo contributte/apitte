@@ -3,10 +3,14 @@
 require_once __DIR__ . '/../../../bootstrap.php';
 
 use Apitte\Core\Decorator\DecoratorManager;
+use Apitte\Core\Decorator\IErrorDecorator;
+use Apitte\Core\Decorator\IRequestDecorator;
 use Apitte\Core\Dispatcher\DecoratedDispatcher;
 use Apitte\Core\Exception\Api\ClientErrorException;
 use Apitte\Core\Exception\Api\ServerErrorException;
+use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Exception\Logical\InvalidStateException;
+use Apitte\Core\Exception\Runtime\SnapshotException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Core\Http\RequestAttributes;
@@ -126,4 +130,35 @@ Toolkit::test(function (): void {
 	Assert::exception(function () use ($dispatcher, $request, $response): void {
 		$response = $dispatcher->dispatch($request, $response);
 	}, ClientErrorException::class, 'No matched route by given URL');
+});
+
+// Error during request decoration (e.g. invalid parameter) is passed to error decorators with endpoint in response
+Toolkit::test(function (): void {
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint);
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+
+	$manager = new DecoratorManager();
+	$manager->addRequestDecorator(new class implements IRequestDecorator {
+
+		public function decorateRequest(ApiRequest $request, ApiResponse $response): ApiRequest
+		{
+			throw new ClientErrorException('Invalid parameter');
+		}
+
+	});
+	$manager->addErrorDecorator(new class implements IErrorDecorator {
+
+		public function decorateError(ApiRequest $request, ApiResponse $response, ApiException $error): ApiResponse
+		{
+			return $response->withStatus($error->getCode());
+		}
+
+	});
+
+	$dispatcher = new DecoratedDispatcher(new FakeRouter(true), new FakeResponseHandler(), $manager);
+	$exception = Assert::exception(fn () => $dispatcher->dispatch($request, $response), SnapshotException::class);
+	Assert::same($endpoint, $exception->getResponse()->getEndpoint());
+	Assert::same(400, $exception->getResponse()->getStatusCode());
+	Assert::type(ClientErrorException::class, $exception->getPrevious());
 });

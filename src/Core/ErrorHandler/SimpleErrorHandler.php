@@ -3,6 +3,7 @@
 namespace Apitte\Core\ErrorHandler;
 
 use Apitte\Core\Dispatcher\DispatchError;
+use Apitte\Core\Exception\Api\MethodNotAllowedException;
 use Apitte\Core\Exception\Api\ServerErrorException;
 use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Exception\Runtime\SnapshotException;
@@ -61,12 +62,16 @@ class SimpleErrorHandler implements IErrorHandler
 
 		$body = Utils::streamFor(Helpers::encodeError($data));
 
-		$response = new ApiResponse(new Response());
-
-		return $response
+		$response = (new ApiResponse(new Response()))
 			->withStatus($code)
 			->withHeader('Content-Type', 'application/json')
 			->withBody($body);
+
+		if ($error instanceof MethodNotAllowedException) {
+			$response = $response->withHeader('Allow', implode(', ', $error->getAllowedMethods()));
+		}
+
+		return $response;
 	}
 
 }

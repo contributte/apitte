@@ -189,6 +189,9 @@ public function filter(ApiRequest $request): ApiResponse
 }
 ```
 
+If the request body is not required (default) and the client omits it, `getEntity()` responds with `400 Bad Request`.
+Use `getEntity(null)` to handle the omitted body yourself.
+
 The entity is also used to generate the request body schema in [OpenAPI](openapi.md#entity-attributes).
 
 ### Validators

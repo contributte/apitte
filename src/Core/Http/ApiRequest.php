@@ -2,6 +2,7 @@
 
 namespace Apitte\Core\Http;
 
+use Apitte\Core\Exception\Api\ClientErrorException;
 use Apitte\Core\Exception\Logical\InvalidStateException;
 use Contributte\Psr7\Extra\ExtraRequestTrait;
 use Contributte\Psr7\ProxyRequest;
@@ -32,6 +33,11 @@ class ApiRequest extends ProxyRequest
 
 		if ($entity === null) {
 			if (func_num_args() < 1) {
+				// Request body was omitted by the client, but the endpoint needs it
+				if (array_key_exists(RequestAttributes::ATTR_REQUEST_ENTITY, $this->getAttributes())) {
+					throw new ClientErrorException('Request body is required');
+				}
+
 				throw new InvalidStateException('No request entity found');
 			}
 

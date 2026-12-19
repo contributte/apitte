@@ -7,6 +7,7 @@ use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Core\Http\RequestAttributes;
+use Apitte\Core\Mapping\Request\IRequestEntity;
 use Apitte\Core\Mapping\RequestEntityMapping;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointHandler;
@@ -117,4 +118,138 @@ Toolkit::test(function (): void {
 	Assert::exception(function () use ($entity, $bodyRequest): void {
 		$entity = $entity->fromRequest($bodyRequest->withMethod('POST'));
 	}, ClientErrorException::class, 'Invalid json data');
+});
+
+// JSON body, which is not an object, is rejected
+Toolkit::test(function (): void {
+	$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))->withMethod('POST');
+	$entity = new NotEmptyEntity();
+
+	foreach (['[{"foo":1}]', '[1]', '"foo"', '123', 'null', 'true'] as $body) {
+		Assert::exception(
+			fn () => $entity->fromRequest($request->withBody(Utils::streamFor($body))),
+			ClientErrorException::class,
+			'Invalid json data, object expected',
+		);
+	}
+
+	Assert::type(NotEmptyEntity::class, $entity->fromRequest($request->withBody(Utils::streamFor('{}'))));
+	Assert::type(NotEmptyEntity::class, $entity->fromRequest($request->withBody(Utils::streamFor('[]'))));
+});
+
+// Optional request body may be omitted
+Toolkit::test(function (): void {
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+	$mapping = new RequestEntityMapping();
+
+	foreach ([false, true] as $required) {
+		$requestBody = new EndpointRequestBody();
+		$requestBody->setEntity(FooEntity::class);
+		$requestBody->setRequired($required);
+		$requestBody->setValidation(false);
+		$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+		$endpoint->setRequestBody($requestBody);
+
+		$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))
+			->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+			->withMethod('POST')
+			->withBody(Utils::streamFor(''));
+
+		if ($required) {
+			Assert::exception(fn () => $mapping->map($request, $response), ClientErrorException::class, 'Invalid json data');
+		} else {
+			Assert::null($mapping->map($request, $response)->getAttribute(RequestAttributes::ATTR_REQUEST_ENTITY));
+		}
+
+		$entity = $mapping->map($request->withBody(Utils::streamFor('{}')), $response)->getAttribute(RequestAttributes::ATTR_REQUEST_ENTITY);
+		Assert::type(FooEntity::class, $entity);
+	}
+});
+
+// Optional request body is omitted only if it is completely empty, otherwise it must be valid
+Toolkit::test(function (): void {
+	$requestBody = new EndpointRequestBody();
+	$requestBody->setEntity(FooEntity::class);
+	$requestBody->setRequired(false);
+	$requestBody->setValidation(false);
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->setRequestBody($requestBody);
+
+	foreach ([' ', 'null', '0', '{"0":1}'] as $body) {
+		$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))
+			->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+			->withMethod('POST')
+			->withBody(Utils::streamFor($body));
+
+		Assert::exception(
+			fn () => (new RequestEntityMapping())->map($request, new ApiResponse(Psr7ResponseFactory::fromGlobal())),
+			ClientErrorException::class,
+			'Invalid json data%A?%'
+		);
+	}
+});
+
+// Omitted optional request body is an error of the client if the endpoint requires the entity
+Toolkit::test(function (): void {
+	$requestBody = new EndpointRequestBody();
+	$requestBody->setEntity(FooEntity::class);
+	$requestBody->setValidation(false);
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->setRequestBody($requestBody);
+
+	$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))
+		->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+		->withMethod('POST')
+		->withBody(Utils::streamFor(''));
+	$mapped = (new RequestEntityMapping())->map($request, new ApiResponse(Psr7ResponseFactory::fromGlobal()));
+
+	Assert::null($mapped->getEntity(null));
+
+	$exception = Assert::exception(fn () => $mapped->getEntity(), ClientErrorException::class, 'Request body is required');
+	Assert::same(400, $exception?->getCode());
+
+	// Entity was not mapped at all
+	Assert::exception(fn () => $request->getEntity(), InvalidStateException::class, 'No request entity found');
+});
+
+// Entity, which does not read JSON body (e.g. uploaded files, php://input is empty for multipart/form-data), is always mapped
+Toolkit::test(function (): void {
+	$entity = new class implements IRequestEntity {
+
+		public mixed $data = null;
+
+		public function fromRequest(ApiRequest $request): static
+		{
+			$this->data = [$request->getParsedBody(), $request->getQueryParams()];
+
+			return $this;
+		}
+
+		/**
+		 * @return array<string, mixed>
+		 */
+		public function getRequestProperties(): array
+		{
+			return [];
+		}
+
+	};
+	$requestBody = new EndpointRequestBody();
+	$requestBody->setEntity($entity::class);
+	$requestBody->setValidation(false);
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->setRequestBody($requestBody);
+
+	foreach ([['title' => 'T'], []] as $post) {
+		$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))
+			->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+			->withMethod('POST')
+			->withHeader('Content-Type', 'multipart/form-data; boundary=x')
+			->withParsedBody($post)
+			->withQueryParams(['q' => '1'])
+			->withBody(Utils::streamFor(''));
+		$mapped = (new RequestEntityMapping())->map($request, new ApiResponse(Psr7ResponseFactory::fromGlobal()));
+
+		Assert::same([$post, ['q' => '1']], $mapped->getEntity()->data);
+	}
 });

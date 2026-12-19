@@ -2,6 +2,7 @@
 
 namespace Apitte\Core\Mapping;
 
+use Apitte\Core\Exception\Api\ClientErrorException;
 use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
@@ -10,6 +11,7 @@ use Apitte\Core\Mapping\Request\IRequestEntity;
 use Apitte\Core\Mapping\Validator\IEntityValidator;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointRequestBody;
+use Nette\Utils\JsonException;
 
 class RequestEntityMapping
 {
@@ -39,7 +41,16 @@ class RequestEntityMapping
 		}
 
 		// Create entity
-		$entity = $this->createEntity($requestBody, $request);
+		try {
+			$entity = $this->createEntity($requestBody, $request);
+		} catch (ClientErrorException $e) {
+			// Optional JSON body may be omitted, null marks it for ApiRequest::getEntity()
+			if (!$requestBody->isRequired() && $e->getPrevious() instanceof JsonException && $this->isBodyEmpty($request)) {
+				return $request->withAttribute(RequestAttributes::ATTR_REQUEST_ENTITY, null);
+			}
+
+			throw $e;
+		}
 
 		if ($entity !== null) {
 			$request = $request->withAttribute(RequestAttributes::ATTR_REQUEST_ENTITY, $entity);
@@ -71,6 +82,12 @@ class RequestEntityMapping
 		}
 
 		return $entity;
+	}
+
+	protected function isBodyEmpty(ApiRequest $request): bool
+	{
+		// Size of stream is not always known (e.g. php://input)
+		return ($request->getBody()->getSize() ?? strlen($request->getContentsCopy())) === 0;
 	}
 
 	protected function modify(object $entity, ApiRequest $request): object|null

@@ -17,11 +17,16 @@ class EnumTypeMapper implements ITypeMapper
 		$endpoint = $options['endpoint'] ?? null;
 		$enumValues = $endpoint?->getEnum() ?? [];
 
-		if ($enumValues === [] || !in_array($value, $enumValues, true)) {
-			throw new InvalidArgumentTypeException(InvalidArgumentTypeException::TYPE_ENUM);
+		// Values from request are always strings, compare them as strings, but return value as defined in enum
+		if (is_string($value) || is_int($value)) {
+			foreach ($enumValues as $enumValue) {
+				if ((string) $enumValue === (string) $value) {
+					return $enumValue;
+				}
+			}
 		}
 
-		return $value;
+		throw new InvalidArgumentTypeException(InvalidArgumentTypeException::TYPE_ENUM);
 	}
 
 }

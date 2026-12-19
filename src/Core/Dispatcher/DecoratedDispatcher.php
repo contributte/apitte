@@ -81,6 +81,11 @@ class DecoratedDispatcher extends CoreDispatcher
 			$request = $this->decoratorManager->decorateRequest($request, $response);
 		} catch (EarlyReturnResponseException $exception) {
 			return $this->decoratorManager->decorateResponse($request, $exception->getResponse());
+		} catch (SnapshotException $exception) {
+			throw $exception;
+		} catch (Throwable $exception) {
+			// Take a snapshot, so error (e.g. invalid request parameter) is negotiated with endpoint in response
+			throw new SnapshotException($exception, $request, $response);
 		}
 
 		try {

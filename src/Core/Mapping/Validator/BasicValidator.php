@@ -50,7 +50,8 @@ class BasicValidator implements IEntityValidator
 			$doc = (string) $propertyRf->getDocComment();
 
 			if (str_contains($doc, '@required')) {
-				$value = $propertyRf->getValue($entity);
+				// Typed property without default value is not initialized, if it was not set
+				$value = $propertyRf->isInitialized($entity) ? $propertyRf->getValue($entity) : null;
 
 				if ($value === null) {
 					$violations[$propertyName][] = 'This value should not be null.';

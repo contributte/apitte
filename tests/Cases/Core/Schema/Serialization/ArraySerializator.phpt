@@ -136,7 +136,7 @@ Toolkit::test(function (): void {
 				],
 			],
 			'attributes' => [
-				'pattern' => '/group1-path/group2-path/c1-path/m3-path/(?P<m3-p1>[^/]+)',
+				'pattern' => '/group1-path/group2-path/c1-path/m3-path/(?P<p3a70004755f357a0d40dc234b57cc2>[^/]+)',
 			],
 			'openApi' => ['controller' => [], 'method' => ['openapi' => '3.0.2']],
 			'requestBody' => [

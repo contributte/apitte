@@ -3,6 +3,7 @@
 namespace Apitte\Core\Dispatcher;
 
 use Apitte\Core\Decorator\DecoratorManager;
+use Apitte\Core\Exception\Api\MethodNotAllowedException;
 use Apitte\Core\Exception\Api\ServerErrorException;
 use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Exception\Logical\InvalidStateException;
@@ -54,6 +55,10 @@ class DecoratedDispatcher extends CoreDispatcher
 			// Rethrow exception so error could be logged and transformed into response by error handler
 			if ($response === null) {
 				throw $e;
+			}
+
+			if ($e instanceof MethodNotAllowedException) {
+				$response = $response->withHeader('Allow', implode(', ', $e->getAllowedMethods()));
 			}
 
 			// Rethrow error with response from decorator so error could be logged and response returned

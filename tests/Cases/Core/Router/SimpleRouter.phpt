@@ -3,13 +3,16 @@
 require_once __DIR__ . '/../../../bootstrap.php';
 
 use Apitte\Core\Exception\Api\ClientErrorException;
+use Apitte\Core\Exception\Api\MethodNotAllowedException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\RequestAttributes;
 use Apitte\Core\Router\SimpleRouter;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointHandler;
+use Apitte\Core\Schema\EndpointNegotiation;
 use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\Schema;
+use Apitte\Core\Utils\Helpers;
 use Contributte\Psr7\Psr7ServerRequestFactory;
 use Contributte\Tester\Toolkit;
 use Tester\Assert;
@@ -135,4 +138,82 @@ Toolkit::test(function (): void {
 	$matched = $router->match($request);
 
 	Assert::null($matched);
+});
+
+// Path parameters are percent-decoded, encoded slash does not split path segments
+Toolkit::test(function (): void {
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->addMethod('GET');
+	$endpoint->setAttribute('pattern', '/names/(?P<name>[^/]+)');
+	$endpoint->addParameter(new EndpointParameter('name'));
+
+	$schema = new Schema();
+	$schema->addEndpoint($endpoint);
+	$router = new SimpleRouter($schema);
+
+	foreach ([['J%C3%B6rg', 'Jörg'], ['a%2Fb', 'a/b'], ['a+b', 'a+b'], ['%35', '5']] as [$encoded, $decoded]) {
+		$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('http://example.com/names/' . $encoded));
+		Assert::same($decoded, $router->match($request)?->getAttribute(RequestAttributes::ATTR_PARAMETERS)['name']);
+	}
+});
+
+// Parameter names, which are not valid regular expression group names
+Toolkit::test(function (): void {
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->addMethod('GET');
+	$endpoint->setAttribute('pattern', '/users/(?P<' . Helpers::patternGroupName('user-id') . '>[^/]+)/(?P<' . Helpers::patternGroupName('1st') . '>[^/]+)');
+	$endpoint->addParameter(new EndpointParameter('user-id'));
+	$endpoint->addParameter(new EndpointParameter('1st'));
+
+	$schema = new Schema();
+	$schema->addEndpoint($endpoint);
+
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('http://example.com/users/5/foo'));
+	Assert::same(['user-id' => '5', '1st' => 'foo'], (new SimpleRouter($schema))->match($request)?->getAttribute(RequestAttributes::ATTR_PARAMETERS));
+});
+
+// Negotiation suffix is separated by dot
+Toolkit::test(function (): void {
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->addMethod('GET');
+	$endpoint->setAttribute('pattern', '/users/(?P<id>[^/]+)');
+	$endpoint->addParameter(new EndpointParameter('id'));
+	$endpoint->addNegotiation(new EndpointNegotiation('json'));
+	$endpoint->addNegotiation(new EndpointNegotiation('.xml'));
+
+	$schema = new Schema();
+	$schema->addEndpoint($endpoint);
+	$router = new SimpleRouter($schema);
+
+	foreach ([['5', '5'], ['5.json', '5'], ['5.xml', '5'], ['5json', '5json'], ['5.csv', '5.csv']] as [$path, $id]) {
+		$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('http://example.com/users/' . $path));
+		Assert::same($id, $router->match($request)?->getAttribute(RequestAttributes::ATTR_PARAMETERS)['id'], $path);
+	}
+});
+
+// HEAD is allowed for GET endpoints, 405 lists allowed methods
+Toolkit::test(function (): void {
+	$get = new Endpoint(new EndpointHandler('class', 'get'));
+	$get->addMethod('GET');
+	$get->setAttribute('pattern', '/foo');
+
+	$put = new Endpoint(new EndpointHandler('class', 'put'));
+	$put->addMethod('PUT');
+	$put->setAttribute('pattern', '/foo');
+
+	$schema = new Schema();
+	$schema->addEndpoint($get);
+	$schema->addEndpoint($put);
+	$router = new SimpleRouter($schema);
+
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('http://example.com/foo')->withMethod('HEAD'));
+	Assert::same($get, $router->match($request)?->getAttribute(RequestAttributes::ATTR_ENDPOINT));
+
+	$exception = Assert::exception(
+		fn () => $router->match($request->withMethod('POST')),
+		MethodNotAllowedException::class,
+		'Method "POST" is not allowed for endpoint "".',
+		405
+	);
+	Assert::same(['GET', 'HEAD', 'PUT'], $exception->getAllowedMethods());
 });

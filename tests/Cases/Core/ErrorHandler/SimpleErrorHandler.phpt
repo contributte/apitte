@@ -3,6 +3,7 @@
 use Apitte\Core\Dispatcher\DispatchError;
 use Apitte\Core\ErrorHandler\SimpleErrorHandler;
 use Apitte\Core\Exception\Api\ClientErrorException;
+use Apitte\Core\Exception\Api\MethodNotAllowedException;
 use Apitte\Core\Exception\Api\ServerErrorException;
 use Apitte\Core\Exception\Runtime\SnapshotException;
 use Apitte\Core\Http\ApiRequest;
@@ -116,4 +117,14 @@ Toolkit::test(function (): void {
 		],
 		$response->getJsonBody()
 	);
+});
+
+// Method not allowed contains Allow header
+Toolkit::test(function (): void {
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	$handler = new SimpleErrorHandler();
+	$response = $handler->handle(new DispatchError((new MethodNotAllowedException('Not allowed'))->withAllowedMethods(['GET', 'HEAD']), $request));
+
+	Assert::same(405, $response->getStatusCode());
+	Assert::same('GET, HEAD', $response->getHeaderLine('Allow'));
 });

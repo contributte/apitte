@@ -20,6 +20,8 @@ use Tests\Fixtures\ResponseEntity\NativeIntersectionEntity;
 use Tests\Fixtures\ResponseEntity\NativeUnionEntity;
 use Tests\Fixtures\ResponseEntity\NestedConstrainedEntity;
 use Tests\Fixtures\ResponseEntity\NullableCompoundEntity;
+use Tests\Fixtures\ResponseEntity\RecursiveChildEntity;
+use Tests\Fixtures\ResponseEntity\RecursiveEntity;
 use Tests\Fixtures\ResponseEntity\SelfReferencingEntity;
 use Tests\Fixtures\ResponseEntity\StringBackedEnum;
 use Tests\Fixtures\ResponseEntity\TypedResponseEntity;
@@ -174,6 +176,40 @@ final class EntityAdapterTest extends TestCase
 				],
 			],
 			$adapter->getMetadata(SelfReferencingEntity::class)
+		);
+	}
+
+	public function testRecursiveReference(): void
+	{
+		$adapter = new EntityAdapter();
+
+		Assert::same(
+			[
+				'type' => 'object',
+				'properties' => [
+					'parent' => ['nullable' => true, 'type' => 'object'],
+					'children' => ['nullable' => true, 'type' => 'array', 'items' => ['type' => 'object']],
+					'child' => [
+						'oneOf' => [
+							[
+								'type' => 'object',
+								'properties' => [
+									'owner' => ['type' => 'object'],
+									'name' => ['type' => 'string'],
+								],
+							],
+							['type' => 'string'],
+						],
+					],
+				],
+			],
+			$adapter->getMetadata(RecursiveEntity::class)
+		);
+
+		// Same class can be used repeatedly, if it is not recursive
+		Assert::same(
+			$adapter->getMetadata(RecursiveChildEntity::class),
+			$adapter->getMetadata(RecursiveChildEntity::class)
 		);
 	}
 

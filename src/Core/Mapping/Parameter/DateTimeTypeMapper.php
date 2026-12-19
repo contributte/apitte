@@ -21,7 +21,10 @@ class DateTimeTypeMapper implements ITypeMapper
 			throw new InvalidArgumentTypeException(InvalidArgumentTypeException::TYPE_DATETIME);
 		}
 
-		if ($value !== false) {
+		// Invalid dates (e.g. February 31) are rolled over to the next month with a warning
+		$errors = DateTimeImmutable::getLastErrors();
+
+		if ($value !== false && ($errors === false || $errors['warning_count'] === 0)) {
 			return $value;
 		}
 

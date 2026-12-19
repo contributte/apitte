@@ -19,7 +19,8 @@ class DateTimeTypeMapper implements ITypeMapper
 		}
 
 		try {
-			$value = DateTimeImmutable::createFromFormat(DATE_ATOM, $value);
+			// Fractional seconds are optional (RFC 3339)
+			$value = DateTimeImmutable::createFromFormat(str_contains($value, '.') ? 'Y-m-d\\TH:i:s.uP' : DATE_ATOM, $value);
 		} catch (ValueError) {
 			throw new InvalidArgumentTypeException(InvalidArgumentTypeException::TYPE_DATETIME);
 		}

@@ -56,6 +56,18 @@ final class IntegerTypeMapperTest extends TestCase
 		}, InvalidArgumentTypeException::class);
 	}
 
+	public function testLimits(): void
+	{
+		$mapper = new IntegerTypeMapper();
+
+		Assert::same(PHP_INT_MAX, $mapper->normalize('+000' . PHP_INT_MAX));
+
+		// The nearest numbers out of range, incomplete numbers and whitespace
+		foreach (['9223372036854775808', '-9223372036854775809', '', '+', '-', '+-5', ' 5', "5\n", '1e3', '0x1A', 5.0, null, true, ['5']] as $value) {
+			Assert::exception(static fn () => $mapper->normalize($value), InvalidArgumentTypeException::class);
+		}
+	}
+
 }
 
 (new IntegerTypeMapperTest())->run();

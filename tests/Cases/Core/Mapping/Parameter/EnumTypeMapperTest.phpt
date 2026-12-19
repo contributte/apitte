@@ -28,6 +28,9 @@ final class EnumTypeMapperTest extends TestCase
 		Assert::same('', $mapper->normalize('', $options));
 		Assert::same('bar', $mapper->normalize('bar', $options));
 		Assert::same(42, $mapper->normalize(42, $options));
+
+		// Values from request are strings
+		Assert::same(42, $mapper->normalize('42', $options));
 	}
 
 	public function testFail(): void
@@ -54,6 +57,34 @@ final class EnumTypeMapperTest extends TestCase
 		Assert::exception(function () use ($mapper, $options): void {
 			$mapper->normalize('string', $options);
 		}, InvalidArgumentTypeException::class);
+
+		$options['endpoint']->setEnum([1, 2]);
+
+		Assert::exception(function () use ($mapper, $options): void {
+			$mapper->normalize('1.0', $options);
+		}, InvalidArgumentTypeException::class);
+
+		Assert::exception(function () use ($mapper, $options): void {
+			$mapper->normalize(['1'], $options);
+		}, InvalidArgumentTypeException::class);
+	}
+
+	public function testComparison(): void
+	{
+		$mapper = new EnumTypeMapper();
+		$normalize = static function (mixed $value, array $enum) use ($mapper): string|int {
+			$parameter = new EndpointParameter('foo');
+			$parameter->setEnum($enum);
+
+			return $mapper->normalize($value, ['endpoint' => $parameter]);
+		};
+
+		Assert::same(0, $normalize('0', [0, 1]));
+		Assert::same('1', $normalize(1, ['1']));
+
+		foreach ([['01', [1]], ['', [0]], ['A', ['a']], [true, [1]], [1.0, [1]], [null, ['']], ['a', []]] as [$value, $enum]) {
+			Assert::exception(static fn () => $normalize($value, $enum), InvalidArgumentTypeException::class);
+		}
 	}
 
 }

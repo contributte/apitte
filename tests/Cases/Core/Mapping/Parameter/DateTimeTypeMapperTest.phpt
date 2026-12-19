@@ -22,6 +22,10 @@ final class DateTimeTypeMapperTest extends TestCase
 
 		$datetime = $mapper->normalize((new DateTime('now'))->format(DATE_ATOM));
 		Assert::type(DateTimeImmutable::class, $datetime);
+
+		// Fractional seconds
+		Assert::same('2010-12-07T23:00:00.000000+00:00', $mapper->normalize('2010-12-07T23:00:00.000Z')->format('Y-m-d\\TH:i:s.uP'));
+		Assert::same('2010-12-07T23:00:00.123456+01:00', $mapper->normalize('2010-12-07T23:00:00.123456+01:00')->format('Y-m-d\\TH:i:s.uP'));
 	}
 
 	public function testFail(): void
@@ -48,11 +52,6 @@ final class DateTimeTypeMapperTest extends TestCase
 			$mapper->normalize('7.12.2010 23:00:00');
 		}, InvalidArgumentTypeException::class);
 
-		// Unfortunately not supported by PHP
-		Assert::exception(function () use ($mapper): void {
-			$mapper->normalize('2010-12-07T23:00:00.000Z');
-		}, InvalidArgumentTypeException::class);
-
 		Assert::exception(function () use ($mapper): void {
 			$mapper->normalize('2010-12-07T23:00:00');
 		}, InvalidArgumentTypeException::class);
@@ -68,6 +67,34 @@ final class DateTimeTypeMapperTest extends TestCase
 		Assert::exception(function () use ($mapper): void {
 			$mapper->normalize('2024-01-01T25:00:00+00:00');
 		}, InvalidArgumentTypeException::class);
+	}
+
+	public function testLimits(): void
+	{
+		$mapper = new DateTimeTypeMapper();
+		$normalize = static fn (string $value): ?string => $mapper->normalize($value)?->format('Y-m-d\\TH:i:s.uP');
+
+		Assert::same('2024-02-29T23:59:59.000000+00:00', $normalize('2024-02-29T23:59:59Z'));
+		Assert::same('2024-02-29T00:00:00.500000-11:30', $normalize('2024-02-29T00:00:00.5-11:30'));
+
+		$invalid = [
+			'2023-02-29T00:00:00Z', // Not a leap year
+			'2023-02-29T00:00:00.5Z',
+			'2023-01-01T24:00:00Z',
+			'2023-01-01T23:59:60Z',
+			'2023-01-01T00:00:00.Z',
+			'2023-01-01T00:00:00.1234567Z', // PHP supports microseconds only
+			'2023-01-01T00:00:00Z ',
+			"2023-01-01T00:00:00Z\0",
+			'',
+		];
+
+		foreach ($invalid as $value) {
+			Assert::exception(static fn () => $mapper->normalize($value), InvalidArgumentTypeException::class);
+		}
+
+		// Warning of the previous invalid date does not affect the next one
+		Assert::same('2023-02-28T00:00:00.000000+00:00', $normalize('2023-02-28T00:00:00Z'));
 	}
 
 }

@@ -4,7 +4,7 @@ namespace Apitte\Core\DI\Loader;
 
 use Apitte\Core\UI\Controller\IController;
 use Nette\DI\ContainerBuilder;
-use Nette\DI\Definitions\Definition;
+use Nette\DI\Definition;
 
 abstract class AbstractContainerLoader implements ILoader
 {

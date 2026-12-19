@@ -2,7 +2,7 @@
 
 namespace Apitte\Core\DI;
 
-use Nette\DI\Definitions\Definition;
+use Nette\DI\Definition;
 
 class Helpers
 {

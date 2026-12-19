@@ -6,7 +6,9 @@ use Apitte\Core\Dispatcher\DispatchError;
 use Apitte\Core\ErrorHandler\IErrorHandler;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
+use Contributte\Psr7\Psr7Response;
 use Contributte\Psr7\Psr7ServerRequestFactory;
+use InvalidArgumentException;
 use Throwable;
 
 abstract class BaseApplication implements IApplication
@@ -24,7 +26,15 @@ abstract class BaseApplication implements IApplication
 
 	public function run(): void
 	{
-		$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+		try {
+			$request = $this->createInitialRequest();
+		} catch (InvalidArgumentException $e) {
+			// Malformed HTTP request (e.g. invalid header name or value) cannot be represented as PSR7 request
+			$this->sendErrorResponse($e);
+
+			return;
+		}
+
 		$this->runWith($request);
 	}
 
@@ -40,6 +50,21 @@ abstract class BaseApplication implements IApplication
 	}
 
 	abstract protected function dispatch(ApiRequest $request): ApiResponse;
+
+	protected function createInitialRequest(): ApiRequest
+	{
+		return new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	}
+
+	/**
+	 * Send error response without dispatching the request (e.g. 400 Bad Request to HTTP request, which cannot be represented as PSR7 request)
+	 *
+	 * The dispatcher and the error handler are not invoked, because there is no request to pass to them.
+	 */
+	protected function sendErrorResponse(Throwable $exception, int $code = ApiResponse::S400_BAD_REQUEST): void
+	{
+		$this->sendResponse((new ApiResponse(new Psr7Response()))->withStatus($code));
+	}
 
 	protected function sendResponse(ApiResponse $response): void
 	{

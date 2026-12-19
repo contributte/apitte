@@ -86,7 +86,8 @@ class SuffixNegotiator implements INegotiator
 	 */
 	private function match(string $path, string $suffix): bool
 	{
-		return str_ends_with($path, $suffix);
+		// Router ignores trailing slash
+		return str_ends_with(rtrim($path, '/'), $suffix);
 	}
 
 }

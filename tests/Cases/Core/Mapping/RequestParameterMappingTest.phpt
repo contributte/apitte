@@ -385,6 +385,45 @@ final class RequestParameterMappingTest extends TestCase
 		);
 	}
 
+	public function testEnumForOtherTypes(): void
+	{
+		$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+
+		$sort = new EndpointParameter('sort', EndpointParameter::TYPE_STRING);
+		$sort->setIn(EndpointParameter::IN_QUERY);
+		$sort->setRequired(false);
+		$sort->setEnum(['name', 'created']);
+		$endpoint->addParameter($sort);
+
+		$level = new EndpointParameter('level', EndpointParameter::TYPE_INTEGER);
+		$level->setIn(EndpointParameter::IN_QUERY);
+		$level->setRequired(false);
+		$level->setEnum([1, 2, 3]);
+		$endpoint->addParameter($level);
+
+		$map = fn (array $parameters): array => $this->requestParameterMapping->map(
+			$this->request
+				->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+				->withAttribute(RequestAttributes::ATTR_PARAMETERS, $parameters),
+			$this->response
+		)->getAttribute(RequestAttributes::ATTR_PARAMETERS);
+
+		Assert::same(['sort' => 'name', 'level' => 2], $map(['sort' => 'name', 'level' => '2']));
+		Assert::same(['level' => 3], $map(['level' => '03']));
+		Assert::same([], $map([]));
+
+		Assert::exception(
+			static fn () => $map(['sort' => 'password']),
+			ClientErrorException::class,
+			'Query request parameter "sort" is not in the allowed values.'
+		);
+		Assert::exception(
+			static fn () => $map(['level' => '999']),
+			ClientErrorException::class,
+			'Query request parameter "level" is not in the allowed values.'
+		);
+	}
+
 	protected function setUp(): void
 	{
 		$this->requestParameterMapping = new RequestParameterMapping();

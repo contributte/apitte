@@ -212,7 +212,7 @@ class RequestParameterMapping
 		}
 
 		try {
-			return $mapper->normalize($value, ['endpoint' => $parameter]);
+			$normalizedValue = $mapper->normalize($value, ['endpoint' => $parameter]);
 		} catch (InvalidArgumentTypeException $e) {
 			if (array_key_exists($e->getType(), self::$exceptions)) {
 				throw new ClientErrorException(sprintf(
@@ -230,6 +230,36 @@ class RequestParameterMapping
 				));
 			}
 		}
+
+		$this->checkParameterEnum($parameter, $value, $normalizedValue);
+
+		return $normalizedValue;
+	}
+
+	/**
+	 * Allowed values are validated for all types, the enum type is validated by its mapper
+	 */
+	protected function checkParameterEnum(EndpointParameter $parameter, mixed $value, mixed $normalizedValue): void
+	{
+		$enum = $parameter->getEnum();
+
+		if ($enum === null || $parameter->getType() === EndpointParameter::TYPE_ENUM) {
+			return;
+		}
+
+		$allowed = array_map(static fn (string|int $item): string => (string) $item, $enum);
+
+		foreach ([$normalizedValue, $value] as $candidate) {
+			if (is_scalar($candidate) && in_array((string) $candidate, $allowed, true)) {
+				return;
+			}
+		}
+
+		throw new ClientErrorException(sprintf(
+			self::$exceptions[InvalidArgumentTypeException::TYPE_ENUM],
+			ucfirst($parameter->getIn()),
+			$parameter->getName()
+		));
 	}
 
 }

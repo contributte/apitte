@@ -63,7 +63,7 @@ class UsersController extends BaseV1Controller
 - `required=true|false` - required by default, but you could make parameter optional
 - `deprecated=true|false` - used in [openapi](schema.md#openapi) schema
 - `allowEmpty=true|false` - make parameter nullable
-- `enum={"only", "these", "values"}` - allowable values
+- `enum={"only", "these", "values"}` - allowable values, validated for all data types (the value is compared as string before and after conversion), API returns HTTP 400 for other values
 
 ### Data types
 

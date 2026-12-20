@@ -26,3 +26,14 @@ Toolkit::test(function (): void {
 		$response->getHeaders()
 	);
 });
+
+// Quotes, backslashes, control and non-ASCII characters are replaced in the quoted filename
+Toolkit::test(function (): void {
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+
+	$header = FileResponseAdjuster::adjust($response, $response->getBody(), 'evil.html";x=".pdf')->getHeaderLine('Content-Disposition');
+	Assert::same('attachment; filename="evil.html_;x=_.pdf"; filename*=utf-8\'\'evil.html%22%3Bx%3D%22.pdf', $header);
+
+	$header = FileResponseAdjuster::adjust($response, $response->getBody(), "a\\b\tč.pdf", forceDownload: false)->getHeaderLine('Content-Disposition');
+	Assert::same('inline; filename="a_b___.pdf"; filename*=utf-8\'\'a%5Cb%09%C4%8D.pdf', $header);
+});

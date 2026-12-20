@@ -23,7 +23,7 @@ class FileResponseAdjuster
 			->withHeader(
 				'Content-Disposition',
 				($forceDownload ? 'attachment' : 'inline')
-				. '; filename="' . $filename . '"'
+				. '; filename="' . self::createFallbackFilename($filename) . '"'
 				. '; filename*=utf-8\'\'' . rawurlencode($filename)
 			)
 			->withHeader('Expires', '0')
@@ -31,6 +31,15 @@ class FileResponseAdjuster
 			->withHeader('Pragma', 'public')
 			->withHeader('Content-Length', (string) $stream->getSize())
 			->withBody($stream);
+	}
+
+	/**
+	 * Quoted filename for clients which do not support filename* (RFC 6266),
+	 * quotes, backslashes, control and non-ASCII characters are replaced
+	 */
+	private static function createFallbackFilename(string $filename): string
+	{
+		return (string) preg_replace('~[^\x20-\x7E]|["\\\\]~', '_', $filename);
 	}
 
 }

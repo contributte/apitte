@@ -5,6 +5,7 @@ namespace Apitte\Negotiation\Transformer;
 use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
+use GuzzleHttp\Psr7\Utils;
 use RuntimeException;
 
 class CsvTransformer extends AbstractTransformer
@@ -27,7 +28,8 @@ class CsvTransformer extends AbstractTransformer
 	protected function transformException(ApiException $exception, ApiRequest $request, ApiResponse $response): ApiResponse
 	{
 		$content = sprintf('Exception occurred with message "%s"', $exception->getMessage());
-		$response->getBody()->write($content);
+		// Body written before the exception (shared stream of the response) must not be sent with the error
+		$response = $response->withBody(Utils::streamFor($content));
 
 		// Setup content type
 		return $response

@@ -8,6 +8,7 @@ use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Core\Http\ResponseAttributes;
 use Apitte\Negotiation\Http\ArrayEntity;
+use GuzzleHttp\Psr7\Utils;
 use Nette\Utils\Json;
 
 class JsonUnifyTransformer extends AbstractTransformer
@@ -25,6 +26,11 @@ class JsonUnifyTransformer extends AbstractTransformer
 	public function transform(ApiRequest $request, ApiResponse $response, array $context = []): ApiResponse
 	{
 		$response = isset($context['exception']) ? $this->transformException($context['exception'], $request, $response) : $this->transformResponse($request, $response);
+
+		// Body written before the exception (shared stream of the response) must not be sent with the error
+		if (isset($context['exception'])) {
+			$response = $response->withBody(Utils::streamFor());
+		}
 
 		// Convert data to array to json
 		$content = Json::encode($this->getEntity($response)->getData());

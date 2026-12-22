@@ -2,11 +2,9 @@
 
 namespace Apitte\Core\Dispatcher;
 
-use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Nette\Utils\Json;
-use Psr\Http\Message\ResponseInterface;
 
 class JsonDispatcher extends CoreDispatcher
 {
@@ -30,20 +28,11 @@ class JsonDispatcher extends CoreDispatcher
 			$response = $response->withStatus(200)
 				->withHeader('Content-Type', 'application/json');
 			$response->getBody()->write(Json::encode($result));
-		} else {
-			$response = $result;
+
+			return $response;
 		}
 
-		// Validate if response is ResponseInterface
-		if (!($response instanceof ResponseInterface)) {
-			throw new InvalidStateException(sprintf('Endpoint returned response must implement "%s"', ResponseInterface::class));
-		}
-
-		if (!($response instanceof ApiResponse)) { //TODO - deprecation warning
-			$response = new ApiResponse($response);
-		}
-
-		return $response;
+		return $this->toApiResponse($result);
 	}
 
 }

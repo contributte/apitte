@@ -41,8 +41,11 @@ class CoreDispatcher implements IDispatcher
 
 	protected function handle(ApiRequest $request, ApiResponse $response): ApiResponse
 	{
-		$response = $this->handler->handle($request, $response);
+		return $this->toApiResponse($this->handler->handle($request, $response));
+	}
 
+	protected function toApiResponse(mixed $response): ApiResponse
+	{
 		// Validate if response is ResponseInterface
 		if (!($response instanceof ResponseInterface)) {
 			throw new InvalidStateException(sprintf('Endpoint returned response must implement "%s"', ResponseInterface::class));

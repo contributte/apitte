@@ -14,6 +14,7 @@ use Psr\Http\Message\ResponseInterface;
 use Tester\Assert;
 use Tests\Fixtures\Handler\FakeNullHandler;
 use Tests\Fixtures\Handler\FakeResponseHandler;
+use Tests\Fixtures\Handler\ReturnValueHandler;
 use Tests\Fixtures\Router\FakeRouter;
 
 // Request matched, use handler, return response
@@ -23,6 +24,19 @@ Toolkit::test(function (): void {
 
 	$dispatcher = new CoreDispatcher(new FakeRouter(true), new FakeResponseHandler());
 	Assert::same($response, $dispatcher->dispatch($request, $response));
+});
+
+// Request matched, use handler, wrap PSR-7 response
+Toolkit::test(function (): void {
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+	$psrResponse = Psr7ResponseFactory::fromGlobal()->withStatus(201);
+
+	$dispatcher = new CoreDispatcher(new FakeRouter(true), new ReturnValueHandler($psrResponse));
+	$result = $dispatcher->dispatch($request, $response);
+
+	Assert::type(ApiResponse::class, $result);
+	Assert::same($psrResponse, $result->getOriginalResponse());
 });
 
 // Request matched, use invalid handler, throw exception

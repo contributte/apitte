@@ -5,7 +5,6 @@ namespace Apitte\Core\Dispatcher;
 use Apitte\Core\Decorator\DecoratorManager;
 use Apitte\Core\Exception\Api\ServerErrorException;
 use Apitte\Core\Exception\ApiException;
-use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Exception\Runtime\EarlyReturnResponseException;
 use Apitte\Core\Exception\Runtime\SnapshotException;
 use Apitte\Core\Handler\IHandler;
@@ -17,7 +16,6 @@ use Apitte\Core\Router\IRouter;
 use Apitte\Negotiation\Http\ArrayEntity;
 use Apitte\Negotiation\Http\MappingEntity;
 use Apitte\Negotiation\Http\ScalarEntity;
-use Psr\Http\Message\ResponseInterface;
 use Throwable;
 
 class DecoratedDispatcher extends CoreDispatcher
@@ -93,20 +91,7 @@ class DecoratedDispatcher extends CoreDispatcher
 		// if result is scalar convert it manually to ScalarEntity,
 		// if result is IResponseEntity convert it manually to MappingEntity,
 		// otherwise use result as response
-		if (is_array($result) || is_scalar($result) || $result instanceof IResponseEntity) {
-			$response = $this->negotiate($result, $response);
-		} else {
-			// Validate if response is ResponseInterface
-			if (!($result instanceof ResponseInterface)) {
-				throw new InvalidStateException(sprintf('Endpoint returned response must implement "%s"', ResponseInterface::class));
-			}
-
-			if (!($result instanceof ApiResponse)) { //TODO - deprecation warning
-				$result = new ApiResponse($result);
-			}
-
-			$response = $result;
-		}
+		$response = is_array($result) || is_scalar($result) || $result instanceof IResponseEntity ? $this->negotiate($result, $response) : $this->toApiResponse($result);
 
 		try {
 			$response = $this->decoratorManager->decorateResponse($request, $response);

@@ -37,6 +37,21 @@ Toolkit::test(function (): void {
 	Assert::null($negotiation->negotiate($request, $response));
 });
 
+// Null response (URL suffix does not match any negotiation)
+Toolkit::test(function (): void {
+	$negotiation = new SuffixNegotiator(['json' => new JsonTransformer()]);
+
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->addNegotiation(new EndpointNegotiation('.json'));
+
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('https://contributte.org/foo.csv'));
+	$response = (new ApiResponse(Psr7ResponseFactory::fromGlobal()))
+		->withEntity(ArrayEntity::from(['foo' => 'bar']))
+		->withEndpoint($endpoint);
+
+	Assert::null($negotiation->negotiate($request, $response));
+});
+
 // JSON negotiation (according to .json suffix in URL)
 Toolkit::test(function (): void {
 	$negotiation = new SuffixNegotiator(['json' => new JsonTransformer()]);
@@ -54,4 +69,25 @@ Toolkit::test(function (): void {
 	// 2# Negotiate response (PSR7 body contains encoded json data)
 	$res = $negotiation->negotiate($request, $response);
 	Assert::equal('{"foo":"bar"}', (string) $res->getBody());
+});
+
+// The first matching negotiation is used, suffix has to be separated by dot
+Toolkit::test(function (): void {
+	$negotiation = new SuffixNegotiator(['json' => new JsonTransformer()]);
+
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->addNegotiation(new EndpointNegotiation('.xml'));
+	$endpoint->addNegotiation(new EndpointNegotiation('json'));
+
+	$negotiate = static fn (string $path): ?ApiResponse => $negotiation->negotiate(
+		new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('https://contributte.org' . $path)),
+		(new ApiResponse(Psr7ResponseFactory::fromGlobal()))
+			->withEntity(ArrayEntity::from(['foo' => 'bar']))
+			->withEndpoint($endpoint)
+	);
+
+	Assert::same('{"foo":"bar"}', (string) $negotiate('/foo.json')?->getBody());
+	Assert::null($negotiate('/foojson'));
+	Assert::null($negotiate('/foo.json.csv'));
+	Assert::exception(static fn () => $negotiate('/foo.xml'), InvalidStateException::class, 'Transformer "xml" not registered');
 });

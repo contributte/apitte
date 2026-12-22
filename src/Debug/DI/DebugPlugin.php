@@ -104,8 +104,12 @@ class DebugPlugin extends Plugin
 			->setFactory(DebugDataTransformer::class)
 			->addTag(ApiExtension::NEGOTIATION_TRANSFORMER_TAG, ['suffix' => 'debugdata']);
 
-		// Setup debug schema decorator
-		CoreSchemaPlugin::$decorators['debug'] = new DebugSchemaDecorator();
+		// Setup debug schema decorator (of this container only)
+		$schemaPlugin = $this->compiler->getPluginByType(CoreSchemaPlugin::class);
+
+		if ($schemaPlugin instanceof CoreSchemaPlugin) {
+			$schemaPlugin->addDecorator('debug', new DebugSchemaDecorator());
+		}
 	}
 
 }

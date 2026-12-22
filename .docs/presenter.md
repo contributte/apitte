@@ -23,18 +23,19 @@ Prepend `ApiRoute` to your router. Therefore you can reach your API at `<project
 namespace App\Router;
 
 use Apitte\Presenter\ApiRoute;
-use Nette\Application\IRouter;
+use Nette\Application\Routers\RouteList;
+use Nette\Routing\Router;
 use Nette\StaticClass;
 
 class RouterFactory
 {
     use StaticClass;
 
-    public static function createRouter(): IRouter
+    public static function createRouter(): Router
     {
-        $router = new RouteList;
-        $router[] = new ApiRoute('api');
-        $router[] = new Route('<presenter>/<action>', 'Homepage:default');
+        $router = new RouteList();
+        $router->add(new ApiRoute('api'));
+        $router->addRoute('<presenter>/<action>', 'Homepage:default');
         return $router;
     }
 }

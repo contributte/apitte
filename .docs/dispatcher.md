@@ -4,7 +4,7 @@ Dispatcher is a front controller of whole api.
 
 Its responsibility is matching request via [router](router.md), invoking [endpoint](endpoints.md) through handler and returning response from that endpoint.
 
-Also sends 404 response if request is not matched with an endpoint.
+If request is not matched with an endpoint, it throws `ClientErrorException` with code 404, which is transformed into response by [error handler](errors.md#error-handler).
 
 ## CoreDispatcher
 

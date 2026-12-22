@@ -44,10 +44,6 @@ in `definition` or in a file listed under `files` both work. Declaring it in an 
 attribute on a controller does **not** affect schema generation — controller attributes are
 merged while schemas are already being generated.
 
-Note that 3.1 document features (`webhooks`, `jsonSchemaDialect`, `info.summary`,
-`components.pathItems`) need `contributte/openapi` `^0.2.0`. Older releases silently drop
-them from the built document.
-
 ## Usage
 
 ### SchemaBuilder
@@ -216,7 +212,6 @@ Same as CoreDefinition but it use `entity` in `RequestBody` & `Response` attribu
 use Apitte\Core\Annotation\Controller\Method;
 use Apitte\Core\Annotation\Controller\Path;
 use Apitte\Core\Annotation\Controller\RequestBody;
-use Apitte\Core\Annotation\Controller\Responses;
 use Apitte\Core\Annotation\Controller\Response;
 use Apitte\Core\Http\ApiRequest;
 
@@ -226,8 +221,8 @@ final class UserDetailController extends BaseV1Controller
 
     #[Path("/create")]
     #[Method("POST")]
-    #[RequestBody(required: true, description: "Sample request", entity: App\Controllers\Entity\User::class)]
-    #[Response(code: "200", description: "Success", entity: App\Controllers\Entity\User::class)]
+    #[RequestBody(required: true, description: "Sample request", entity: \App\Controllers\Entity\User::class)]
+    #[Response(code: "200", description: "Success", entity: \App\Controllers\Entity\User::class)]
     #[Response(code: "404", description: "Not found")]
     public function detail(ApiRequest $request): array
     {
@@ -301,9 +296,21 @@ differently.
 
 If you need, you can add your definition using `IDefinition` interface.
 
+Definitions listed in `definitions` replace the default ones (base, core, `files` and `definition`).
+
+```neon
+api:
+    plugins:
+        Apitte\OpenApi\DI\OpenApiPlugin:
+            definitions:
+                - Apitte\OpenApi\SchemaDefinition\BaseDefinition
+                - Apitte\OpenApi\SchemaDefinition\CoreDefinition
+                - App\Api\OpenApi\MyDefinition
+```
+
 ### Tracy SwaggerUI Panel
 
-You can configure Swagger UI with a few optional parameters.
+You can configure Swagger UI with a few optional parameters. Panel is registered only if `api.debug` is enabled.
 
 ```yaml
 api:

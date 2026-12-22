@@ -11,6 +11,8 @@ use Tracy\Debugger;
 class DebugDataTransformer extends AbstractTransformer
 {
 
+	use TDump;
+
 	public function __construct(
 		private readonly int $maxDepth = 10,
 		private readonly int $maxLength = 1500,
@@ -23,9 +25,6 @@ class DebugDataTransformer extends AbstractTransformer
 	 */
 	public function transform(ApiRequest $request, ApiResponse $response, array $context = []): ApiResponse
 	{
-		Debugger::$maxDepth = $this->maxDepth;
-		Debugger::$maxLength = $this->maxLength;
-
 		$tmp = clone $response;
 
 		if (isset($context['exception'])) {
@@ -38,7 +37,7 @@ class DebugDataTransformer extends AbstractTransformer
 			->withBody(Utils::streamFor())
 			->withStatus(599);
 
-		$response->getBody()->write(Debugger::dump($tmp->getEntity(), true));
+		$response->getBody()->write($this->dump($tmp->getEntity()));
 
 		return $response;
 	}

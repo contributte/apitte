@@ -33,3 +33,20 @@ Apitte\Negotiation\Http\ArrayEntity %a%
 ';
 	Assert::match(trim($expected), $response->getBody()->getContents());
 });
+
+// Global options of Tracy are not changed
+Toolkit::test(static function (): void {
+	$maxDepth = Debugger::$maxDepth;
+	$maxLength = Debugger::$maxLength;
+
+	$transformer = new DebugDataTransformer(2, 5);
+	$response = (new ApiResponse(Psr7ResponseFactory::fromGlobal()))->withEntity(ArrayEntity::from(['foo' => 'barbarbar', 'nested' => ['a' => ['b' => ['c' => 1]]]]));
+	$response = $transformer->transform(new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()), $response);
+
+	Assert::same($maxDepth, Debugger::$maxDepth);
+	Assert::same($maxLength, Debugger::$maxLength);
+
+	$response->getBody()->rewind();
+	$dump = $response->getBody()->getContents();
+	Assert::notContains("'c'", $dump);
+});

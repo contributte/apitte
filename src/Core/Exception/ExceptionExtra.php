@@ -19,7 +19,8 @@ trait ExceptionExtra
 	 */
 	public static function create(): static
 	{
-		return new static();
+		// Constructors of all subclasses have optional parameters only
+		return new static(); // @phpstan-ignore new.static
 	}
 
 	/**

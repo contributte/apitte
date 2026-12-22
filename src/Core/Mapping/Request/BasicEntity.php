@@ -13,6 +13,7 @@ use TypeError;
  * @template TKey of string|int
  * @template TValue of mixed
  * @extends AbstractEntity<TKey, TValue>
+ * @phpstan-consistent-constructor
  */
 abstract class BasicEntity extends AbstractEntity
 {

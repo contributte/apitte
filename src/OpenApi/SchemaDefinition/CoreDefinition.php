@@ -173,7 +173,9 @@ class CoreDefinition implements IVersionAwareDefinition
 		$parameter['required'] = $endpointParameter->isRequired();
 		$parameter['schema'] = $this->schemaType->createSchema($endpointParameter)->toArray();
 
-		if ($enum = $endpointParameter->getEnum()) {
+		$enum = $endpointParameter->getEnum();
+
+		if ($enum !== null && $enum !== []) {
 			$parameter['schema']['enum'] = $enum;
 		}
 

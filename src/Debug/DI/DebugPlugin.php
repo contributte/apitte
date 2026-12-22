@@ -13,11 +13,12 @@ use Apitte\Debug\Tracy\BlueScreen\ApiBlueScreen;
 use Apitte\Debug\Tracy\BlueScreen\ValidationBlueScreen;
 use Apitte\Debug\Tracy\Panel\ApiPanel;
 use Apitte\Negotiation\DI\NegotiationPlugin;
-use Nette\DI\ContainerBuilder;
-use Nette\PhpGenerator\ClassType;
+use Nette\PhpGenerator\Literal;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
 use stdClass;
+use Tracy\Bar;
+use Tracy\BlueScreen;
 use Tracy\Debugger;
 
 /**
@@ -57,23 +58,29 @@ class DebugPlugin extends Plugin
 			$this->loadNegotiationDebugConfiguration();
 		}
 
-		// BlueScreen - runtime
+		// BlueScreen - compile-time (e.g. invalid schema)
 		ApiBlueScreen::register(Debugger::getBlueScreen());
 		ValidationBlueScreen::register(Debugger::getBlueScreen());
 	}
 
-	public function afterPluginCompile(ClassType $class): void
+	public function beforePluginCompile(): void
 	{
-		$global = $this->compiler->getExtension()->getConfig();
-		$config = $this->config;
+		$builder = $this->getContainerBuilder();
+		$extension = $this->compiler->getExtension();
+		$initialization = $extension->getInitialization();
 
-		$initialize = $class->getMethod('initialize');
+		// BlueScreen - runtime (also for exceptions logged in production mode)
+		$blueScreen = $builder->getByType(BlueScreen::class);
 
-		$initialize->addBody('?::register($this->getService(?));', [ContainerBuilder::literal(ApiBlueScreen::class), 'tracy.blueScreen']);
-		$initialize->addBody('?::register($this->getService(?));', [ContainerBuilder::literal(ValidationBlueScreen::class), 'tracy.blueScreen']);
+		if ($blueScreen !== null) {
+			$initialization->addBody('?::register($this->getService(?));', [new Literal(ApiBlueScreen::class), $blueScreen]);
+			$initialization->addBody('?::register($this->getService(?));', [new Literal(ValidationBlueScreen::class), $blueScreen]);
+		}
 
-		if ($global->debug && $config->debug->panel) {
-			$initialize->addBody('$this->getService(?)->addPanel($this->getService(?));', ['tracy.bar', $this->prefix('panel')]);
+		$bar = $builder->getByType(Bar::class);
+
+		if ($bar !== null && $extension->getConfig()->debug && $this->config->debug->panel) {
+			$initialization->addBody('$this->getService(?)->addPanel($this->getService(?));', [$bar, $this->prefix('panel')]);
 		}
 	}
 

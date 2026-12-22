@@ -15,10 +15,10 @@ use Apitte\OpenApi\SchemaDefinition\YamlDefinition;
 use Apitte\OpenApi\SchemaType\BaseSchemaType;
 use Contributte\OpenApi\Tracy\SwaggerPanel;
 use Nette\DI\Definitions\Statement;
-use Nette\PhpGenerator\ClassType;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
 use stdClass;
+use Tracy\Bar;
 
 /**
  * @property-read stdClass $config
@@ -101,24 +101,17 @@ class OpenApiPlugin extends Plugin
 			->setAutowired(false);
 	}
 
-	public function afterPluginCompile(ClassType $class): void
+	public function beforePluginCompile(): void
 	{
-		$global = $this->compiler->getExtension()->getConfig();
+		$extension = $this->compiler->getExtension();
+		$bar = $this->getContainerBuilder()->getByType(Bar::class);
 
-		if (!$global->debug) {
+		if ($bar === null || !$extension->getConfig()->debug || !$this->config->swaggerUi->panel) {
 			return;
 		}
 
-		$config = $this->config;
-
-		$initialize = $class->getMethod('initialize');
-
-		if (!$config->swaggerUi->panel) {
-			return;
-		}
-
-		$initialize->addBody('$this->getService(?)->addPanel($this->getService(?));', [
-			'tracy.bar',
+		$extension->getInitialization()->addBody('$this->getService(?)->addPanel($this->getService(?));', [
+			$bar,
 			$this->prefix('swaggerUi.panel'),
 		]);
 	}

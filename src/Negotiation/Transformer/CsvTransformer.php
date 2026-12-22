@@ -12,6 +12,19 @@ class CsvTransformer extends AbstractTransformer
 {
 
 	/**
+	 * Has default value, because descendants may not call the parent constructor
+	 */
+	private bool $escapeFormulas = true;
+
+	/**
+	 * @param bool $escapeFormulas Prefix text values, which spreadsheet applications evaluate as formulas, with an apostrophe
+	 */
+	public function __construct(bool $escapeFormulas = true)
+	{
+		$this->escapeFormulas = $escapeFormulas;
+	}
+
+	/**
 	 * Encode given data for response
 	 *
 	 * @param mixed[] $context
@@ -48,9 +61,24 @@ class CsvTransformer extends AbstractTransformer
 	}
 
 	/**
+	 * Prevent CSV (formula) injection: spreadsheet applications evaluate a cell starting with
+	 * one of these characters as a formula, so text cell is prefixed with an apostrophe
+	 *
+	 * Numbers (e.g. -5 or +1.5) are kept as they are.
+	 */
+	protected function escapeFormula(mixed $value): mixed
+	{
+		if (!$this->escapeFormulas || !is_string($value) || $value === '' || is_numeric($value)) {
+			return $value;
+		}
+
+		return in_array($value[0], ['=', '+', '-', '@', "\t", "\r", "\n"], true) ? "'" . $value : $value;
+	}
+
+	/**
 	 * @param mixed[][] $rows
 	 */
-	private function convert(array $rows, string $delimiter = ',', string $enclosure = '"', string $escape = '\\'): string
+	private function convert(array $rows, string $delimiter = ',', string $enclosure = '"', string $escape = ''): string
 	{
 		$fp = fopen('php://temp', 'r+');
 
@@ -65,7 +93,7 @@ class CsvTransformer extends AbstractTransformer
 				}
 			}
 
-			fputcsv($fp, $row, $delimiter, $enclosure, $escape);
+			fputcsv($fp, array_map($this->escapeFormula(...), $row), $delimiter, $enclosure, $escape);
 		}
 
 		rewind($fp);

@@ -16,4 +16,14 @@ abstract class ApiException extends RuntimeException
 		$this->context = $context;
 	}
 
+	/**
+	 * Status code of error response, code of exception if it is an error status code (4xx or 5xx), 500 otherwise
+	 */
+	public function getStatusCode(): int
+	{
+		$code = $this->getCode();
+
+		return $code >= 400 && $code <= 599 ? $code : 500;
+	}
+
 }

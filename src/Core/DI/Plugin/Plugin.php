@@ -12,11 +12,14 @@ use Nette\Schema\Schema;
 use Nette\Schema\ValidationException;
 use stdClass;
 
+/**
+ * @template TConfig of object|mixed[] = stdClass
+ */
 abstract class Plugin
 {
 
-	/** @var stdClass|mixed[] */
-	protected stdClass|array $config;
+	/** @var TConfig */
+	protected object|array $config;
 
 	public function __construct(
 		protected PluginCompiler $compiler,

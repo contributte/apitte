@@ -112,7 +112,8 @@ class NeonLoader implements ILoader
 		}
 
 		foreach ($responses as $response) {
-			$method->addResponse($response['code'], $response['description'] ?? '');
+			$endpointResponse = $method->addResponse((string) $response['code'], $response['description'] ?? '');
+			$endpointResponse->setEntity($response['entity'] ?? null);
 		}
 	}
 

@@ -4,6 +4,9 @@ namespace Apitte\Negotiation\Http;
 
 use stdClass;
 
+/**
+ * @phpstan-consistent-constructor
+ */
 class ObjectEntity extends AbstractEntity
 {
 

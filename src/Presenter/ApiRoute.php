@@ -12,7 +12,7 @@ class ApiRoute extends Route
 	/**
 	 * @param mixed[] $metadata
 	 */
-	public function __construct(string $prefix, array $metadata = [], int $flags = 0)
+	public function __construct(string $prefix, array $metadata = [])
 	{
 		if ($metadata === []) {
 			$metadata['presenter'] = self::APITTE_MODULE;

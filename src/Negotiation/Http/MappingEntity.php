@@ -4,6 +4,9 @@ namespace Apitte\Negotiation\Http;
 
 use Apitte\Core\Mapping\Response\IResponseEntity;
 
+/**
+ * @phpstan-consistent-constructor
+ */
 class MappingEntity extends AbstractEntity
 {
 

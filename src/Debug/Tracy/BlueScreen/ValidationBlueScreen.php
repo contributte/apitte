@@ -43,9 +43,15 @@ class ValidationBlueScreen
 
 		$rf = new ReflectionClass($e->controller->getClass());
 		$rm = $rf->getMethod($e->method->getName());
+		$file = $rm->getFileName();
+		$line = $rm->getStartLine();
 
-		return '<p><b>File:</b>' . Helpers::editorLink($rf->getFileName(), $rm->getStartLine()) . '</p>'
-			. BlueScreen::highlightFile((string) $rf->getFileName(), (int) $rm->getStartLine(), 20);
+		if ($file === false || $line === false) {
+			return null;
+		}
+
+		return '<p><b>File:</b>' . Helpers::editorLink($file, $line) . '</p>'
+			. BlueScreen::highlightFile($file, $line, 20);
 	}
 
 }

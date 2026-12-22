@@ -15,7 +15,7 @@ class Response
 		private readonly ?string $entity = null,
 	)
 	{
-		if (empty($description)) {
+		if ($description === '') {
 			throw new InvalidArgumentException('Empty #[Response] description given');
 		}
 	}

@@ -17,7 +17,7 @@ class Method
 	 */
 	public function __construct(array|string $methods)
 	{
-		if (empty($methods)) {
+		if ($methods === [] || $methods === '') {
 			throw new InvalidArgumentException('Empty #[Method] given');
 		}
 

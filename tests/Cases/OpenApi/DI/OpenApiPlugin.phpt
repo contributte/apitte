@@ -111,3 +111,32 @@ Toolkit::test(function (): void {
 	$schemaBuilder = $container->getByType(ISchemaBuilder::class);
 	Assert::same('3.1.1', $schemaBuilder->build()->toArray()['openapi']);
 });
+
+// Swagger UI filter accepts string
+Toolkit::test(function (): void {
+	$loader = new ContainerLoader(Environment::getTestDir(), true);
+	$class = $loader->load(function (Compiler $compiler): void {
+		$compiler->addExtension('api', new ApiExtension());
+		$compiler->addConfig([
+			'parameters' => [
+				'debugMode' => true,
+			],
+			'api' => [
+				'plugins' => [
+					OpenApiPlugin::class => [
+						'swaggerUi' => [
+							'panel' => true,
+							'filter' => 'pet',
+						],
+					],
+				],
+			],
+		]);
+	}, 'swagger-filter');
+
+	/** @var Container $container */
+	$container = new $class();
+	$panel = $container->getService('api.openapi.swaggerUi.panel');
+
+	Assert::same('pet', (new ReflectionProperty($panel, 'filter'))->getValue($panel));
+});

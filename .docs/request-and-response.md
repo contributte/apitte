@@ -18,11 +18,13 @@ Simple static helpers which help you with frequently used response modifications
 
 ```php
 use Apitte\Core\Adjuster\FileResponseAdjuster;
-use Contributte\Psr7\Psr7ResponseFactory;
-use function GuzzleHttp\Psr7\stream_for;
+use GuzzleHttp\Psr7\Utils;
 
-$response = Psr7ResponseFactory::fromGlobal();
-$stream = stream_for(fopen('/tmp/test.json', 'r+'));
+// $response is ApiResponse passed to endpoint
+$stream = Utils::streamFor(fopen('/tmp/test.json', 'r'));
 $response = FileResponseAdjuster::adjust($response, $stream, 'filename.json', 'application/json');
+
+// Or display file in browser instead of download
+// $response = FileResponseAdjuster::adjust($response, $stream, 'filename.json', 'application/json', forceDownload: false);
 ```
 

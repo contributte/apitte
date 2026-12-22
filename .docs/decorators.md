@@ -19,11 +19,12 @@ api:
 
 ```yaml
 services:
-    decorator.request.authentication:
+    decorator.response.example:
         class: App\Api\Decorator\ExampleResponseDecorator
         tags: [apitte.core.decorator: [priority: 50]]
 ```
 
+All services implementing `IRequestDecorator`, `IResponseDecorator` or `IErrorDecorator` are used as decorators.
 Each decorator could have tag `apitte.core.decorator` with `priority` defined.
 
 - Decorator with lowest `priority` number is called first.
@@ -33,7 +34,7 @@ Each decorator could have tag `apitte.core.decorator` with `priority` defined.
 
 Add some data to request or return response through `EarlyReturnResponseException`.
 
-### RequestParameterDecorator and RequestEntityDecorator
+### RequestParametersDecorator and RequestEntityDecorator
 
 Enable mapping of request parameters and entities.
 
@@ -49,7 +50,7 @@ See [mapping](mapping.md) chapter for more info.
 services:
     decorator.request.metadata:
         class: App\Api\Decorator\RequestMetadataDecorator
-        tags: [apitte.core.decorator: [priority: 50]
+        tags: [apitte.core.decorator: [priority: 50]]
 ```
 
 
@@ -84,7 +85,7 @@ class RequestMetadataDecorator implements IRequestDecorator
 services:
     decorator.request.authentication:
         class: App\Api\Decorator\RequestAuthenticationDecorator
-        tags: [apitte.core.decorator: [priority: 1, type: handler.before]]
+        tags: [apitte.core.decorator: [priority: 1]]
 ```
 
 ```php
@@ -147,7 +148,7 @@ You could return response through `EarlyReturnResponseException` so other respon
 
 ### ResponseEntityDecorator
 
-Transforms data into format requested in `Accept` header and in url suffix (`/api/v1/users.xml`)
+Transforms data into format requested by url suffix (`/api/v1/users.xml`)
 
 See [negotiation](negotiation.md) chapter for details.
 
@@ -180,11 +181,11 @@ class ExampleResponseDecorator implements IResponseDecorator
 
 Transforms error into response.
 
-If an exception decorator return null instead of response then error is handled by internal [error handler](errors.md#error-handler)
+If no exception decorator is registered then error is handled by internal [error handler](errors.md#error-handler)
 
 ### ResponseEntityDecorator
 
-Transforms error into format requested in `Accept` header and in url suffix (`/api/v1/users.xml`)
+Transforms error into format requested by url suffix (`/api/v1/users.xml`)
 
 See [negotiation](negotiation.md) chapter for details.
 
@@ -194,17 +195,22 @@ See [negotiation](negotiation.md) chapter for details.
 namespace App\Api\Decorator;
 
 use Apitte\Core\Decorator\IErrorDecorator;
+use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
-use Throwable;
+use GuzzleHttp\Psr7\Utils;
+use Nette\Utils\Json;
 
 class ExampleExceptionDecorator implements IErrorDecorator
 {
 
-    public function decorateError(ApiRequest $request, ApiResponse $response, Throwable $error): ApiResponse
+    public function decorateError(ApiRequest $request, ApiResponse $response, ApiException $error): ApiResponse
     {
-        $response = $this->errorToResponse($response, $error);
-        return $response;
+        // Create response from error (unless ResponseEntityDecorator of negotiation plugin does it)
+        return $response
+            ->withStatus($error->getCode())
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody(Utils::streamFor(Json::encode(['error' => $error->getMessage()])));
     }
 
 }

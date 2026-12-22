@@ -1,6 +1,6 @@
 # Schema
 
-Internally all annotations from controllers are used to build api schema.
+Internally all attributes from controllers are used to build api schema.
 It is basically metadata describing whole api.
 Endpoints, routing, openapi, ...
 
@@ -16,12 +16,20 @@ See [openapi](openapi.md) chapter for details.
 
 Loads api schema
 
-> Known limitation:
-> Currently is not possible to define own loaders.
+### AttributeLoader
 
-### DoctrineAnnotationsLoader
+Default loader which loads schema from attributes.
 
-Default loader which loads schema from annotations.
+You could replace it with own implementation of `Apitte\Core\DI\Loader\ILoader`, which is created with `Nette\DI\ContainerBuilder` as the only argument.
+
+```neon
+api:
+    plugins:
+        Apitte\Core\DI\Plugin\CoreSchemaPlugin:
+            loaders:
+                annotations:
+                    loader: App\Api\Schema\MyLoader
+```
 
 See [endpoints](endpoints.md) and [mapping](mapping.md) docs for usage examples.
 
@@ -34,9 +42,11 @@ Use with caution. This is an experimental loader which may drastically change in
 api:
     plugins:
         Apitte\Core\DI\Plugin\CoreSchemaPlugin:
-            enable: true
-            files:
-                - %appDir%/Api/V1/schema.neon
+            loaders:
+                neon:
+                    enable: true
+                    files:
+                        - %appDir%/Api/V1/schema.neon
 ```
 
 > Known limitation:
@@ -50,7 +60,8 @@ but you could also define your own validations to e.g. ensure that all endpoints
 ```php
 namespace App\Api\Validations;
 
-use Apitte\Core\Schema\Builder\SchemaBuilder;use Apitte\Core\Schema\Validation\IValidation;
+use Apitte\Core\Schema\SchemaBuilder;
+use Apitte\Core\Schema\Validation\IValidation;
 
 class EnsureTagIsDefinedValidation implements IValidation
 {

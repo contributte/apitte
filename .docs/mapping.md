@@ -56,14 +56,14 @@ class UsersController extends BaseV1Controller
 
 `#[RequestParameter()]` have few available options.
 
-- `name="nameOfParameter"` - same as name of parameter in path, query...
-- `type="string|int|float|bool|datetime"` - data type, see [data types](#data-types)
-- `description={string}` - description of parameter, used in [openapi](schema.md#openapi) schema
-- `in="path|query|header|cookie"` - whether parameter is located in url path, url query is a http header or cookie, default is path
-- `required=true|false` - required by default, but you could make parameter optional
-- `deprecated=true|false` - used in [openapi](schema.md#openapi) schema
-- `allowEmpty=true|false` - make parameter nullable
-- `enum={"only", "these", "values"}` - allowable values, validated for all data types (the value is compared as string before and after conversion), API returns HTTP 400 for other values
+- `name: "nameOfParameter"` - same as name of parameter in path, query...
+- `type: "string|int|float|bool|datetime|enum"` - data type, see [data types](#data-types)
+- `description: "..."` - description of parameter, used in [openapi](schema.md#openapi) schema
+- `in: "path|query|header|cookie"` - whether parameter is located in url path, url query is a http header or cookie, default is path
+- `required: true|false` - required by default, but you could make parameter optional
+- `deprecated: true|false` - used in [openapi](schema.md#openapi) schema
+- `allowEmpty: true|false` - make parameter nullable
+- `enum: ["only", "these", "values"]` - allowable values, validated for all data types (the value is compared as string before and after conversion), API returns HTTP 400 for other values
 
 ### Data types
 
@@ -71,7 +71,7 @@ class UsersController extends BaseV1Controller
     - Simply returns given value.
 - `int`
     - Converts value to int.
-    - Could overflow to float if value is bigger than PHP could handle.
+    - Accepts only integer numbers (`^[+-]?[0-9]+$`), values out of range are capped to `PHP_INT_MAX` / `PHP_INT_MIN`.
 - `float`
     - Converts value to float.
     - Accepts values which have decimals divided by comma `,` or dot `.`
@@ -80,6 +80,7 @@ class UsersController extends BaseV1Controller
     - and `'false'` to `false`
 - `datetime`
     - Converts value to DateTimeImmutable.
+    - Accepts only `DATE_ATOM` format (e.g. `2024-01-31T12:00:00+01:00`).
 - `enum`
     - Checks that value is one of the values listed in `enum` option.
 
@@ -180,7 +181,7 @@ use Apitte\Core\Annotation\Controller\RequestBody;
 
 #[Path("/filter")]
 #[Method("GET")]
-#[RequestBody(entity: App\Api\Entity\Request\UserFilter::class)]
+#[RequestBody(entity: \App\Api\Entity\Request\UserFilter::class)]
 public function filter(ApiRequest $request): ApiResponse
 {
     /** @var UserFilter $entity */
@@ -198,7 +199,7 @@ By default no validator is used.
 
 #### BasicValidator
 
-Supports `@required` phpdoc tag - checks that the property of `BasicEntity` is not empty
+Supports `@required` phpdoc tag - checks that the property of `BasicEntity` is not null
 
 ```yaml
 api:
@@ -284,7 +285,7 @@ use Apitte\Core\Annotation\Controller\Response;
 
 #[Path("/users")]
 #[Method("GET")]
-#[Response(description: "List of users", code: "200", entity: App\Api\Entity\Response\User::class . '[]')]
+#[Response(description: "List of users", code: "200", entity: \App\Api\Entity\Response\User::class . '[]')]
 public function list(ApiRequest $request, ApiResponse $response): ApiResponse
 {
     return $response->writeJsonBody(array_map(User::fromEntity(...), $this->users->findAll()));

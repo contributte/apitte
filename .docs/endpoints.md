@@ -80,11 +80,12 @@ class UsersController extends BaseV1Controller
 
 `#[Id]`
   - Must consist only of following characters: `a-z`, `A-Z`, `0-9`, `_`
+  - Defined on class and method
   - Not used by Apitte for anything, it may just help you identify, group, etc. your endpoints
 
 `#[Path]`
   - See example controllers above
-  - Must consist only of following characters: `a-z`, `A-Z`, `0-9`, `-_/`
+  - Must consist only of following characters: `a-z`, `A-Z`, `0-9`, `-_/` and `{}` for parameters (e.g. `/users/{id}`), parameter name may contain only `a-z`, `A-Z`, `0-9`, `-_`
   - The `#[Path]` attribute can be used on:
     - abstract controller to define a group path for multiple controllers (e.g. `example.com/v1/...`)
     - final controller to define a path for that particular controller (e.g. `example.com/v1/users`)
@@ -93,22 +94,23 @@ class UsersController extends BaseV1Controller
 
 `#[Method]`
   - Allowed HTTP method for endpoint
-  - GET, POST, PUT, OPTION, DELETE, HEAD
+  - GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD
   - `#[Method("GET")]`
-  - `#[Method({"POST", "PUT"})]`
+  - `#[Method(["POST", "PUT"])]`
   - Defined on method
 
 `#[Tag]`
   - Used by [OpenApi](schema.md#openapi)
   - Could by also used by your custom logic
-  - `#[Tag(name="name")]`
-  - `#[Tag(name="string", value="string|null")]`
+  - `#[Tag("name")]`
+  - `#[Tag(name: "name", value: "value")]`
   - Defined on class and method
 
 Mapping
   - Validate and map data from request and map data to response
   - `#[RequestParameter]`
   - `#[RequestBody]`
+  - `#[Response]`
   - See [mapping](mapping.md) chapter for more info.
 
 Negotiations

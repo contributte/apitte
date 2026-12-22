@@ -2,7 +2,7 @@
 
 Content negotiation for Apitte.
 
-Transform response entity into response with unified format in dependence on `Accept` header and uri path suffix `/api/v1/users(.json|.xml)`
+Transform response entity into response with unified format in dependence on uri path suffix `/api/v1/users(.json|.xml)`
 
 ## Setup
 
@@ -11,8 +11,30 @@ Install and register negotiation plugin.
 ```neon
 api:
     plugins:
+        Apitte\Core\DI\Plugin\CoreDecoratorPlugin:
         Apitte\Negotiation\DI\NegotiationPlugin:
 ```
+
+Negotiation plugin requires `CoreDecoratorPlugin`.
+
+## Endpoint
+
+Each endpoint must declare suffixes it supports (including the dot), otherwise url with suffix is not matched by router.
+
+```php
+use Apitte\Core\Annotation\Controller\Negotiation;
+
+#[Negotiation(suffix: ".json", default: true)]
+#[Negotiation(suffix: ".xml")]
+public function list(ApiRequest $request, ApiResponse $response): array
+{
+    return [];
+}
+```
+
+- `suffix` - url suffix, e.g. `/api/v1/users.xml`
+- `default` - transformer for this suffix is used if url has no suffix
+- `renderer` - class of an invokable service from DI container, which renders response instead of transformer
 
 ## Response
 
@@ -65,6 +87,10 @@ Value objects which are used to create response
 - `ArrayEntity` - create from array
 - `ObjectEntity` - create from stdClass
 - `ScalarEntity` - create from raw data
+- `MappingEntity` - create from `IResponseEntity`
+- `CsvEntity` - create from rows and header
+
+Arrays, scalars and `IResponseEntity` returned from endpoint are converted into entities automatically.
 
 ## Error handling
 
@@ -73,7 +99,7 @@ so response is created from exception in an `ITransformer` and `ErrorHandler` on
 
 ### Negotiators
 
-Handle request and based on path suffix or request headers call appropriate transformer.
+Handle request and based on path suffix call appropriate transformer.
 
 `SuffixNegotiator`
 
@@ -82,7 +108,7 @@ Handle request and based on path suffix or request headers call appropriate tran
 `DefaultNegotiator`
 
 - called when none other transform
-- require attribute `#[Negotiation(default = true, suffix = "json")]` defined on endpoint - transformer for given suffix is looked for
+- require attribute `#[Negotiation(suffix: ".json", default: true)]` defined on endpoint - transformer for given suffix is looked for
 
 `FallbackNegotiator`
 
@@ -130,9 +156,9 @@ namespace App\Api\Transformer;
 use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
-use Apitte\Core\Http\ResponseAttributes;
 use Apitte\Negotiation\Http\ArrayEntity;
 use Apitte\Negotiation\Transformer\AbstractTransformer;
+use GuzzleHttp\Psr7\Utils;
 use Throwable;
 
 class XmlTransformer extends AbstractTransformer
@@ -156,9 +182,9 @@ class XmlTransformer extends AbstractTransformer
     {
         $data = $this->getEntity($response)->getData();
         $content = $this->dataToXmlString($data);
-        $response->getBody()->write($content);
 
         return $response
+            ->withBody(Utils::streamFor($content))
             ->withHeader('Content-Type', 'application/xml');
     }
 
@@ -172,12 +198,14 @@ class XmlTransformer extends AbstractTransformer
     		$message = 'Application encountered an internal error. Please try again later.';
     	}
 
-        return $response
+        $response = $response
             ->withStatus($code)
-            ->withAttribute(ResponseAttributes::ATTR_ENTITY, ArrayEntity::from([
+            ->withEntity(ArrayEntity::from([
                 'status' => 'error',
                 'message' => $message,
             ]));
+
+        return $this->transformResponse($request, $response);
     }
 
 }

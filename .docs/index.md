@@ -10,7 +10,7 @@ extensions:
 
 api:
     debug: %debugMode%
-    catchException: true # Sets if exception should be catched and transformed into response or rethrown to output (debug only)
+    catchException: true # In debug mode, sets if exception should be caught and transformed into response or rethrown (always caught otherwise)
 ```
 
 After that, create entrypoint to your Nette-based application. For example `www/index.php` looks like that.
@@ -72,7 +72,7 @@ if ($isApi) {
   - Decorate request and response objects (e.q. authentication/authorization).
   - See [decorators](decorators.md) chapter for more info.
 - Negotiation plugin
-  - Transforms data into format requested in `Accept` header and in url suffix (`/api/v1/users.xml`)
+  - Transforms data into format requested by url suffix (`/api/v1/users.xml`)
   - See [negotiation](negotiation.md) chapter for more info.
 - Debug plugin
   - Debug api easily and display [Tracy debug bar](https://github.com/nette/tracy) along with dumped response data.
@@ -81,8 +81,8 @@ if ($isApi) {
   - Console commands for your api.
   - Based on [symfony/console](https://github.com/symfony/console)
   - See [console](console.md) chapter for more info.
-- Presenter plugin
-  - Route into your api through a single nette route and presenter.
+- Presenter
+  - Route into your api through a single nette route and presenter (no plugin needed).
   - See [presenter](presenter.md) chapter for more info.
 
 ### Custom plugin

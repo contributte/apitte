@@ -54,7 +54,7 @@ api:
             autobasepath: true
 ```
 
-`Apitte\Middlewares\ApiMiddleware` which run whole Apitte application is registered with priority 500. Make sure there is no middleware with higher priority.
+`Apitte\Middlewares\ApiMiddleware` which run whole Apitte application is registered with priority 500. Middlewares with higher priority are called after Apitte has created the response.
 
 ## Middlewares
 

@@ -6,6 +6,7 @@ use Apitte\Core\Adjuster\FileResponseAdjuster;
 use Apitte\Core\Http\ApiResponse;
 use Contributte\Psr7\Psr7ResponseFactory;
 use Contributte\Tester\Toolkit;
+use GuzzleHttp\Psr7\PumpStream;
 use Tester\Assert;
 
 Toolkit::test(function (): void {
@@ -36,4 +37,15 @@ Toolkit::test(function (): void {
 
 	$header = FileResponseAdjuster::adjust($response, $response->getBody(), "a\\b\tč.pdf", forceDownload: false)->getHeaderLine('Content-Disposition');
 	Assert::same('inline; filename="a_b___.pdf"; filename*=utf-8\'\'a%5Cb%09%C4%8D.pdf', $header);
+});
+
+// Content-Length is not sent for a stream of unknown size
+Toolkit::test(function (): void {
+	$response = (new ApiResponse(Psr7ResponseFactory::fromGlobal()))->withHeader('Content-Length', '10');
+	$stream = new PumpStream(static fn (): string|false => false);
+
+	$response = FileResponseAdjuster::adjust($response, $stream, 'filename');
+
+	Assert::false($response->hasHeader('Content-Length'));
+	Assert::same($stream, $response->getBody());
 });

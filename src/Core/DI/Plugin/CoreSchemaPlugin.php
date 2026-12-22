@@ -2,22 +2,16 @@
 
 namespace Apitte\Core\DI\Plugin;
 
-use Apitte\Core\DI\Loader\AttributeLoader;
+use Apitte\Core\DI\Config\CoreSchemaConfig;
+use Apitte\Core\DI\Config\NeonLoaderConfig;
+use Apitte\Core\DI\Config\SchemaLoadersConfig;
 use Apitte\Core\DI\Loader\ILoader;
 use Apitte\Core\DI\Loader\NeonLoader;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\Schema\Serialization\ArrayHydrator;
 use Apitte\Core\Schema\Serialization\ArraySerializer;
 use Apitte\Core\Schema\Serialization\IDecorator;
-use Apitte\Core\Schema\Validation\ControllerPathValidation;
-use Apitte\Core\Schema\Validation\ControllerValidation;
-use Apitte\Core\Schema\Validation\FullpathValidation;
-use Apitte\Core\Schema\Validation\GroupPathValidation;
-use Apitte\Core\Schema\Validation\IdValidation;
 use Apitte\Core\Schema\Validation\IValidation;
-use Apitte\Core\Schema\Validation\NegotiationValidation;
-use Apitte\Core\Schema\Validation\PathValidation;
-use Apitte\Core\Schema\Validation\RequestBodyValidation;
 use Apitte\Core\Schema\Validation\RequestParameterValidation;
 use Apitte\Core\Schema\Validator\SchemaBuilderValidator;
 use Nette\DI\Config\Adapters\NeonAdapter;
@@ -25,10 +19,9 @@ use Nette\DI\Definitions\ServiceDefinition;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
 use Nette\Utils\Arrays;
-use stdClass;
 
 /**
- * @property-read stdClass $config
+ * @extends Plugin<CoreSchemaConfig>
  */
 class CoreSchemaPlugin extends Plugin
 {
@@ -60,27 +53,11 @@ class CoreSchemaPlugin extends Plugin
 
 	protected function getConfigSchema(): Schema
 	{
-		return Expect::structure([
-			'loaders' => Expect::structure([
-				'annotations' => Expect::structure([
-					'enable' => Expect::bool(true),
-					'loader' => Expect::string(AttributeLoader::class),
-				]),
-				'neon' => Expect::structure([
-					'enable' => Expect::bool(false),
+		return Expect::from(new CoreSchemaConfig(), [
+			'loaders' => Expect::from(new SchemaLoadersConfig(), [
+				'neon' => Expect::from(new NeonLoaderConfig(), [
 					'files' => Expect::arrayOf('string'),
 				]),
-			]),
-			'schema' => Expect::array(),
-			'validations' => Expect::array()->default([
-				'controller' => ControllerValidation::class,
-				'controllerPath' => ControllerPathValidation::class,
-				'fullPath' => FullpathValidation::class,
-				'groupPath' => GroupPathValidation::class,
-				'id' => IdValidation::class,
-				'negotiation' => NegotiationValidation::class,
-				'path' => PathValidation::class,
-				'requestBody' => RequestBodyValidation::class,
 			]),
 		]);
 	}

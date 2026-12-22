@@ -21,10 +21,9 @@ use Apitte\Negotiation\Transformer\RendererTransformer;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
-use stdClass;
 
 /**
- * @property-read stdClass $config
+ * @extends Plugin<NegotiationConfig>
  */
 class NegotiationPlugin extends Plugin
 {
@@ -111,9 +110,7 @@ class NegotiationPlugin extends Plugin
 
 	protected function getConfigSchema(): Schema
 	{
-		return Expect::structure([
-			'unification' => Expect::bool(false),
-		]);
+		return Expect::from(new NegotiationConfig());
 	}
 
 	protected function compileNegotiators(): void

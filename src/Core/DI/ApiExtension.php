@@ -2,19 +2,17 @@
 
 namespace Apitte\Core\DI;
 
-use Apitte\Core\DI\Plugin\CoreSchemaPlugin;
-use Apitte\Core\DI\Plugin\CoreServicesPlugin;
+use Apitte\Core\DI\Config\ApiConfig;
 use Apitte\Core\DI\Plugin\PluginManager;
 use Nette\DI\Compiler;
 use Nette\DI\CompilerExtension;
 use Nette\PhpGenerator\ClassType;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
-use stdClass;
 
 /**
- * @property-read stdClass $config
- * @method stdClass getConfig()
+ * @property-read ApiConfig $config
+ * @method ApiConfig getConfig()
  */
 class ApiExtension extends CompilerExtension
 {
@@ -35,13 +33,8 @@ class ApiExtension extends CompilerExtension
 	{
 		$parameters = $this->getContainerBuilder()->parameters;
 
-		return Expect::structure([
-			'catchException' => Expect::bool(true),
+		return Expect::from(new ApiConfig(), [
 			'debug' => Expect::bool($parameters['debugMode'] ?? false),
-			'plugins' => Expect::array()->default([
-				CoreServicesPlugin::class => [],
-				CoreSchemaPlugin::class => [],
-			]),
 		]);
 	}
 

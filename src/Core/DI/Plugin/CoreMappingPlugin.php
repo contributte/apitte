@@ -5,6 +5,7 @@ namespace Apitte\Core\DI\Plugin;
 use Apitte\Core\Decorator\RequestEntityDecorator;
 use Apitte\Core\Decorator\RequestParametersDecorator;
 use Apitte\Core\DI\ApiExtension;
+use Apitte\Core\DI\Config\CoreMappingConfig;
 use Apitte\Core\Mapping\Parameter\BooleanTypeMapper;
 use Apitte\Core\Mapping\Parameter\DateTimeTypeMapper;
 use Apitte\Core\Mapping\Parameter\EnumTypeMapper;
@@ -14,15 +15,12 @@ use Apitte\Core\Mapping\Parameter\StringTypeMapper;
 use Apitte\Core\Mapping\RequestEntityMapping;
 use Apitte\Core\Mapping\RequestParameterMapping;
 use Apitte\Core\Mapping\Validator\IEntityValidator;
-use Apitte\Core\Mapping\Validator\NullValidator;
 use Apitte\Core\Schema\EndpointParameter;
-use Nette\DI\Definitions\Statement;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
-use stdClass;
 
 /**
- * @property-read stdClass $config
+ * @extends Plugin<CoreMappingConfig>
  */
 class CoreMappingPlugin extends Plugin
 {
@@ -93,11 +91,8 @@ class CoreMappingPlugin extends Plugin
 
 	protected function getConfigSchema(): Schema
 	{
-		return Expect::structure([
+		return Expect::from(new CoreMappingConfig(), [
 			'types' => Expect::arrayOf('string', 'string'),
-			'request' => Expect::structure([
-				'validator' => Expect::type('string|array|' . Statement::class)->default(NullValidator::class),
-			]),
 		]);
 	}
 

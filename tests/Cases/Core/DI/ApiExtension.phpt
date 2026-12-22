@@ -2,6 +2,9 @@
 
 use Apitte\Core\Application\Application;
 use Apitte\Core\DI\ApiExtension;
+use Apitte\Core\DI\Config\ApiConfig;
+use Apitte\Core\DI\Plugin\CoreSchemaPlugin;
+use Apitte\Core\DI\Plugin\CoreServicesPlugin;
 use Apitte\Core\Dispatcher\JsonDispatcher;
 use Apitte\Core\ErrorHandler\IErrorHandler;
 use Apitte\Core\ErrorHandler\PsrLogErrorHandler;
@@ -145,4 +148,23 @@ Toolkit::test(function (): void {
 	/** @var RequestParameterMapping $mapping*/
 	$mapping = $container->getService('api.mapping.request.parameters.mapping');
 	Assert::type(StringTypeMapper::class, $mapping->getMapper('bar'));
+});
+
+// Config is typed
+Toolkit::test(function (): void {
+	$extension = new ApiExtension();
+	$compiler = new Compiler();
+	$compiler->addExtension('api', $extension);
+	$compiler->addConfig([
+		'parameters' => ['debugMode' => true],
+		'api' => ['catchException' => false],
+	]);
+	$compiler->compile();
+
+	$config = $extension->getConfig();
+
+	Assert::type(ApiConfig::class, $config);
+	Assert::false($config->catchException);
+	Assert::true($config->debug);
+	Assert::same([CoreServicesPlugin::class => [], CoreSchemaPlugin::class => []], $config->plugins);
 });

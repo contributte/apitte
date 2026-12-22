@@ -9,10 +9,9 @@ use Contributte\Middlewares\DI\MiddlewaresExtension;
 use Contributte\Middlewares\TracyMiddleware;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
-use stdClass;
 
 /**
- * @property-read stdClass $config
+ * @extends Plugin<MiddlewaresConfig>
  */
 class MiddlewaresPlugin extends Plugin
 {
@@ -50,10 +49,7 @@ class MiddlewaresPlugin extends Plugin
 
 	protected function getConfigSchema(): Schema
 	{
-		return Expect::structure([
-			'tracy' => Expect::bool(true),
-			'autobasepath' => Expect::bool(true),
-		]);
+		return Expect::from(new MiddlewaresConfig());
 	}
 
 }

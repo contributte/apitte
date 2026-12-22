@@ -16,13 +16,12 @@ use Apitte\Negotiation\DI\NegotiationPlugin;
 use Nette\PhpGenerator\Literal;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
-use stdClass;
 use Tracy\Bar;
 use Tracy\BlueScreen;
 use Tracy\Debugger;
 
 /**
- * @property-read stdClass $config
+ * @extends Plugin<DebugConfig>
  */
 class DebugPlugin extends Plugin
 {
@@ -86,12 +85,7 @@ class DebugPlugin extends Plugin
 
 	protected function getConfigSchema(): Schema
 	{
-		return Expect::structure([
-			'debug' => Expect::structure([
-				'panel' => Expect::bool(false),
-				'negotiation' => Expect::bool(true),
-			]),
-		]);
+		return Expect::from(new DebugConfig());
 	}
 
 	protected function loadNegotiationDebugConfiguration(): void

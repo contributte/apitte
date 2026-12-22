@@ -17,11 +17,10 @@ use Contributte\OpenApi\Tracy\SwaggerPanel;
 use Nette\DI\Definitions\Statement;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
-use stdClass;
 use Tracy\Bar;
 
 /**
- * @property-read stdClass $config
+ * @extends Plugin<OpenApiConfig>
  */
 class OpenApiPlugin extends Plugin
 {
@@ -118,16 +117,11 @@ class OpenApiPlugin extends Plugin
 
 	protected function getConfigSchema(): Schema
 	{
-		return Expect::structure([
+		return Expect::from(new OpenApiConfig(), [
 			'definitions' => Expect::arrayOf(Expect::anyOf(Expect::string(), Expect::type(Statement::class))),
-			'definition' => Expect::array(),
 			'files' => Expect::arrayOf('string'),
-			'swaggerUi' => Expect::structure([
-				'url' => Expect::string()->nullable(),
+			'swaggerUi' => Expect::from(new SwaggerUiConfig(), [
 				'expansion' => Expect::anyOf(...SwaggerPanel::EXPANSIONS)->default(SwaggerPanel::EXPANSION_LIST),
-				'filter' => Expect::bool(true),
-				'title' => Expect::string('OpenAPI'),
-				'panel' => Expect::bool(false),
 			]),
 		]);
 	}

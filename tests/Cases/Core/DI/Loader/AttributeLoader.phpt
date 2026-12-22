@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../../../bootstrap.php';
 
 use Apitte\Core\DI\Loader\AttributeLoader;
+use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Schema\Builder\Controller\Controller;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\UI\Controller\IController;
@@ -12,6 +13,7 @@ use Nette\DI\Definitions\ServiceDefinition;
 use Tester\Assert;
 use Tests\Fixtures\Controllers\ApiV1Controller;
 use Tests\Fixtures\Controllers\AttributeFoobarController;
+use Tests\Fixtures\Controllers\Invalid\DuplicateRequestParameterController;
 
 // Check if controller is found
 Toolkit::test(function (): void {
@@ -84,3 +86,19 @@ function testController(Controller $controller): void
 	Assert::equal(['testapi'], $controller->getGroupIds());
 	Assert::equal(['/api', '/v1'], $controller->getGroupPaths());
 }
+
+// Parameters with the same name are rejected, the latter would replace the former
+Toolkit::test(function (): void {
+	$builder = new ContainerBuilder();
+
+	$builder->addDefinition('duplicate_parameter_controller')
+		->setType(DuplicateRequestParameterController::class);
+
+	$loader = new AttributeLoader($builder);
+
+	Assert::exception(
+		static fn () => $loader->load(new SchemaBuilder()),
+		InvalidStateException::class,
+		sprintf('Duplicate #[RequestParameter(name="id")] in "%s::run()", names of parameters must be unique.', DuplicateRequestParameterController::class)
+	);
+});

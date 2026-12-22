@@ -22,11 +22,11 @@ use Tracy\Helpers;
             $methodRf = $endpointRf->getMethod($endpoint->getHandler()->getMethod());
             ?>
             <tr>
-                <td><?= implode(',', $endpoint->getMethods()) ?></td>
-                <td><?= $endpoint->getMask() ?></td>
+                <td><?= Helpers::escapeHtml(implode(',', $endpoint->getMethods())) ?></td>
+                <td><?= Helpers::escapeHtml($endpoint->getMask()) ?></td>
                 <td>
-                    <a href="<?= Helpers::editorUri($endpointRf->getFileName(), $methodRf->getStartLine()) ?>">
-                    <?= $endpoint->getHandler()->getClass() ?>::<?= $endpoint->getHandler()->getMethod() ?>()
+                    <a href="<?= Helpers::escapeHtml(Helpers::editorUri($endpointRf->getFileName(), $methodRf->getStartLine())) ?>">
+                    <?= Helpers::escapeHtml($endpoint->getHandler()->getClass() . '::' . $endpoint->getHandler()->getMethod()) ?>()
                     </a>
                 </td>
             </tr>

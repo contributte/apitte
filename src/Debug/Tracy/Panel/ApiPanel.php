@@ -3,6 +3,7 @@
 namespace Apitte\Debug\Tracy\Panel;
 
 use Apitte\Core\Schema\Schema;
+use Tracy\Helpers;
 use Tracy\IBarPanel;
 
 class ApiPanel implements IBarPanel
@@ -19,13 +20,7 @@ class ApiPanel implements IBarPanel
 	 */
 	public function getTab(): string
 	{
-		// phpcs:disable
-		ob_start();
-		$schema = $this->schema;
-		require __DIR__ . '/templates/tab.phtml';
-
-		return (string) ob_get_clean();
-		// phpcs:enable
+		return $this->render(__DIR__ . '/templates/tab.phtml');
 	}
 
 	/**
@@ -33,13 +28,16 @@ class ApiPanel implements IBarPanel
 	 */
 	public function getPanel(): string
 	{
-		// phpcs:disable
-		ob_start();
-		$schema = $this->schema;
-		require __DIR__ . '/templates/panel.phtml';
+		return $this->render(__DIR__ . '/templates/panel.phtml');
+	}
 
-		return (string) ob_get_clean();
-		// phpcs:enable
+	private function render(string $template): string
+	{
+		return Helpers::capture(function () use ($template): void {
+			// phpcs:ignore SlevomatCodingStandard.Variables.UnusedVariable.UnusedVariable -- used in template
+			$schema = $this->schema;
+			require $template;
+		});
 	}
 
 }

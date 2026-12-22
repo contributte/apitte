@@ -4,7 +4,7 @@ namespace Apitte\Core\Schema\Validation;
 
 use Apitte\Core\Exception\Logical\InvalidSchemaException;
 use Apitte\Core\Schema\SchemaBuilder;
-use Apitte\Core\Utils\Regex;
+use Nette\Utils\Strings;
 
 class IdValidation implements IValidation
 {
@@ -70,7 +70,7 @@ class IdValidation implements IValidation
 				// -> A-Z
 				// -> 0-9
 				// -> _
-				$match = Regex::match($id, '#([^a-zA-Z0-9_]+)#');
+				$match = Strings::match($id, '#([^a-zA-Z0-9_]+)#');
 
 				if ($match !== null) {
 					throw new InvalidSchemaException(

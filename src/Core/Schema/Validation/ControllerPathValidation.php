@@ -4,7 +4,7 @@ namespace Apitte\Core\Schema\Validation;
 
 use Apitte\Core\Exception\Logical\InvalidSchemaException;
 use Apitte\Core\Schema\SchemaBuilder;
-use Apitte\Core\Utils\Regex;
+use Nette\Utils\Strings;
 
 class ControllerPathValidation implements IValidation
 {
@@ -60,7 +60,7 @@ class ControllerPathValidation implements IValidation
 			// -> A-Z
 			// -> 0-9
 			// -> -_/
-			$match = Regex::match($path, '#([^a-zA-Z0-9\-_/]+)#');
+			$match = Strings::match($path, '#([^a-zA-Z0-9\-_/]+)#');
 
 			if ($match !== null) {
 				throw new InvalidSchemaException(

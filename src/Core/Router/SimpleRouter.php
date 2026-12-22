@@ -8,7 +8,7 @@ use Apitte\Core\Http\RequestAttributes;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\Schema;
-use Apitte\Core\Utils\Regex;
+use Nette\Utils\Strings;
 
 class SimpleRouter implements IRouter
 {
@@ -76,7 +76,7 @@ class SimpleRouter implements IRouter
 		$url = '/' . trim($url, '/');
 
 		// Try to match against the pattern
-		$match = Regex::match($url, $endpoint->getPattern());
+		$match = Strings::match($url, $endpoint->getPattern());
 
 		// Skip if there's no match
 		if ($match === null) {

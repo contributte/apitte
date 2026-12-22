@@ -29,7 +29,7 @@ class PluginCompiler
 	public function getPluginByType(string $class): ?Plugin
 	{
 		foreach ($this->manager->getPlugins() as $plugin) {
-			if (get_class($plugin['inst']) === $class) {
+			if ($plugin['inst'] instanceof $class) {
 				return $plugin['inst'];
 			}
 		}

@@ -26,12 +26,27 @@ use Nette\Utils\Arrays;
 class CoreSchemaPlugin extends Plugin
 {
 
-	/** @var IDecorator[] */
+	/**
+	 * Decorators applied to all containers compiled in the same process, use addDecorator() for one container
+	 *
+	 * @var IDecorator[]
+	 */
 	public static array $decorators = [];
+
+	/** @var IDecorator[] */
+	private array $schemaDecorators = [];
 
 	public static function getName(): string
 	{
 		return 'schema';
+	}
+
+	/**
+	 * Add decorator which updates schema of this container at compile-time
+	 */
+	public function addDecorator(string $name, IDecorator $decorator): void
+	{
+		$this->schemaDecorators[$name] = $decorator;
 	}
 
 	/**
@@ -77,7 +92,7 @@ class CoreSchemaPlugin extends Plugin
 		$builder = $this->validateSchema($builder);
 
 		// Update schema at compile-time
-		foreach (self::$decorators as $decorator) {
+		foreach (array_merge(self::$decorators, $this->schemaDecorators) as $decorator) {
 			$decorator->decorate($builder);
 		}
 

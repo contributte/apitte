@@ -24,7 +24,7 @@ class JsonTransformer extends AbstractTransformer
 			$content = Json::encode($this->extractException($exception));
 			// Body written before the exception (shared stream of the response) must not be sent with the error
 			$response = $response
-				->withStatus($exception->getCode())
+				->withStatus($exception->getStatusCode())
 				->withBody(Utils::streamFor());
 		} else {
 			// Convert data to array to json

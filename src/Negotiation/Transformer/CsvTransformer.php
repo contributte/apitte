@@ -33,7 +33,7 @@ class CsvTransformer extends AbstractTransformer
 
 		// Setup content type
 		return $response
-			->withStatus($exception->getCode())
+			->withStatus($exception->getStatusCode())
 			->withHeader('Content-Type', 'text/plain');
 	}
 

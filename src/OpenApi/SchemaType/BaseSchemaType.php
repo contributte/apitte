@@ -4,10 +4,12 @@ namespace Apitte\OpenApi\SchemaType;
 
 use Apitte\Core\Schema\EndpointParameter;
 use Contributte\OpenApi\Schema\Schema;
+use Override;
 
 class BaseSchemaType implements ISchemaType
 {
 
+	#[Override]
 	public function createSchema(EndpointParameter $endpointParameter): Schema
 	{
 		return match ($endpointParameter->getType()) {

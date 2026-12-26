@@ -21,11 +21,7 @@ class Helpers
 			$tag2 = $b->getTag($tagname);
 			$p2 = $tag2 !== null && isset($tag2['priority']) ? $tag2['priority'] : $default;
 
-			if ($p1 === $p2) {
-				return 0;
-			}
-
-			return ($p1 < $p2) ? -1 : 1;
+			return $p1 <=> $p2;
 		});
 
 		return $definitions;

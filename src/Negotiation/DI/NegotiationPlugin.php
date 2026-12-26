@@ -21,6 +21,7 @@ use Apitte\Negotiation\Transformer\RendererTransformer;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
+use Override;
 
 /**
  * @extends Plugin<NegotiationConfig>
@@ -28,6 +29,7 @@ use Nette\Schema\Schema;
 class NegotiationPlugin extends Plugin
 {
 
+	#[Override]
 	public static function getName(): string
 	{
 		return 'negotiation';
@@ -36,6 +38,7 @@ class NegotiationPlugin extends Plugin
 	/**
 	 * Register services
 	 */
+	#[Override]
 	public function loadPluginConfiguration(): void
 	{
 		if ($this->compiler->getPlugin(CoreDecoratorPlugin::getName()) === null) {
@@ -102,12 +105,14 @@ class NegotiationPlugin extends Plugin
 	/**
 	 * Decorate services
 	 */
+	#[Override]
 	public function beforePluginCompile(): void
 	{
 		$this->compileNegotiators();
 		$this->compileTransformers();
 	}
 
+	#[Override]
 	protected function getConfigSchema(): Schema
 	{
 		return Expect::from(new NegotiationConfig());

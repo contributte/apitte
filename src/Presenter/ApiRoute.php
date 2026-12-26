@@ -7,7 +7,7 @@ use Nette\Application\Routers\Route;
 class ApiRoute extends Route
 {
 
-	public const APITTE_MODULE = 'Apitte:Api';
+	public const string APITTE_MODULE = 'Apitte:Api';
 
 	/**
 	 * @param mixed[] $metadata

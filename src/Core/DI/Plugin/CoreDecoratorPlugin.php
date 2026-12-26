@@ -10,10 +10,12 @@ use Apitte\Core\DI\ApiExtension;
 use Apitte\Core\DI\Helpers;
 use Apitte\Core\Dispatcher\DecoratedDispatcher;
 use Nette\DI\Definitions\ServiceDefinition;
+use Override;
 
 class CoreDecoratorPlugin extends Plugin
 {
 
+	#[Override]
 	public static function getName(): string
 	{
 		return 'decorator';
@@ -22,6 +24,7 @@ class CoreDecoratorPlugin extends Plugin
 	/**
 	 * Register services
 	 */
+	#[Override]
 	public function loadPluginConfiguration(): void
 	{
 		$builder = $this->getContainerBuilder();
@@ -37,6 +40,7 @@ class CoreDecoratorPlugin extends Plugin
 	/**
 	 * Decorate services
 	 */
+	#[Override]
 	public function beforePluginCompile(): void
 	{
 		$this->compileDecorators();

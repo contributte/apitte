@@ -13,6 +13,7 @@ use DateTimeInterface;
 use Nette\Utils\Reflection;
 use Nette\Utils\Strings;
 use Nette\Utils\Type;
+use Override;
 use ReflectionClass;
 use ReflectionClassConstant;
 use ReflectionEnum;
@@ -36,7 +37,7 @@ class EntityAdapter implements IEntityAdapter
 	 * @param list<string> $validationGroups Validation groups of constraints described in schemas (if symfony/validator is installed)
 	 */
 	public function __construct(
-		private array $validationGroups = ['Default'],
+		private readonly array $validationGroups = ['Default'],
 	)
 	{
 	}
@@ -44,6 +45,7 @@ class EntityAdapter implements IEntityAdapter
 	/**
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function getMetadata(string $type, string $version = BaseDefinition::DEFAULT_VERSION): array
 	{
 		// Ignore brackets (not supported by schema)
@@ -64,7 +66,7 @@ class EntityAdapter implements IEntityAdapter
 			}
 
 			// Filter out duplicate definitions
-			$types = array_map(fn (string $type): string => $this->normalizeType($type), $types);
+			$types = array_map($this->normalizeType(...), $types);
 			$types = array_unique($types);
 
 			$nullKey = array_search('null', $types, true);

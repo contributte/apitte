@@ -6,6 +6,7 @@ use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use GuzzleHttp\Psr7\Utils;
+use Override;
 use RuntimeException;
 
 class CsvTransformer extends AbstractTransformer
@@ -16,6 +17,7 @@ class CsvTransformer extends AbstractTransformer
 	 *
 	 * @param mixed[] $context
 	 */
+	#[Override]
 	public function transform(ApiRequest $request, ApiResponse $response, array $context = []): ApiResponse
 	{
 		if (isset($context['exception'])) {

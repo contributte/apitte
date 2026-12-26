@@ -6,6 +6,7 @@ use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Negotiation\Transformer\ITransformer;
+use Override;
 
 class SuffixNegotiator implements INegotiator
 {
@@ -24,6 +25,7 @@ class SuffixNegotiator implements INegotiator
 	/**
 	 * @param mixed[] $context
 	 */
+	#[Override]
 	public function negotiate(ApiRequest $request, ApiResponse $response, array $context = []): ?ApiResponse
 	{
 		if ($this->transformers === []) {

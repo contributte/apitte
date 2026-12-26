@@ -8,6 +8,7 @@ use Apitte\Core\ErrorHandler\IErrorHandler;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Contributte\Middlewares\IMiddleware;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
@@ -22,6 +23,7 @@ class ApiMiddleware implements IMiddleware
 	{
 	}
 
+	#[Override]
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response, callable $next): ResponseInterface
 	{
 		if (!$request instanceof ApiRequest) {

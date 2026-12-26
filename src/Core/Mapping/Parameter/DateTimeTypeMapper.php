@@ -4,6 +4,7 @@ namespace Apitte\Core\Mapping\Parameter;
 
 use Apitte\Core\Exception\Runtime\InvalidArgumentTypeException;
 use DateTimeImmutable;
+use Override;
 use TypeError;
 use ValueError;
 
@@ -13,6 +14,7 @@ class DateTimeTypeMapper implements ITypeMapper
 	/**
 	 * @inheritDoc
 	 */
+	#[Override]
 	public function normalize(mixed $value, array $options = []): ?DateTimeImmutable
 	{
 		try {

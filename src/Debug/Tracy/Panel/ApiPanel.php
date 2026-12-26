@@ -3,6 +3,7 @@
 namespace Apitte\Debug\Tracy\Panel;
 
 use Apitte\Core\Schema\Schema;
+use Override;
 use Tracy\Helpers;
 use Tracy\IBarPanel;
 
@@ -18,6 +19,7 @@ class ApiPanel implements IBarPanel
 	/**
 	 * Renders HTML code for custom tab.
 	 */
+	#[Override]
 	public function getTab(): string
 	{
 		return $this->render(__DIR__ . '/templates/tab.phtml');
@@ -26,6 +28,7 @@ class ApiPanel implements IBarPanel
 	/**
 	 * Renders HTML code for custom panel.
 	 */
+	#[Override]
 	public function getPanel(): string
 	{
 		return $this->render(__DIR__ . '/templates/panel.phtml');

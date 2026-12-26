@@ -5,6 +5,7 @@ namespace Apitte\Negotiation\Http;
 use ArrayIterator;
 use Countable;
 use IteratorAggregate;
+use Override;
 
 /**
  * @template TKey of string|int
@@ -42,11 +43,13 @@ class ArrayEntity extends AbstractEntity implements IteratorAggregate, Countable
 	/**
 	 * @return ArrayIterator<TKey, TValue>
 	 */
+	#[Override]
 	public function getIterator(): ArrayIterator
 	{
 		return new ArrayIterator($this->toArray());
 	}
 
+	#[Override]
 	public function count(): int
 	{
 		return count($this->toArray());

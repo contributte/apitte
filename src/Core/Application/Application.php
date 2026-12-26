@@ -7,6 +7,7 @@ use Apitte\Core\ErrorHandler\IErrorHandler;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Contributte\Psr7\Psr7Response;
+use Override;
 
 class Application extends BaseApplication
 {
@@ -19,6 +20,7 @@ class Application extends BaseApplication
 		parent::__construct($errorHandler);
 	}
 
+	#[Override]
 	protected function dispatch(ApiRequest $request): ApiResponse
 	{
 		return $this->dispatcher->dispatch($request, new ApiResponse(new Psr7Response()));

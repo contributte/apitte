@@ -4,6 +4,7 @@ namespace Apitte\Core\Mapping\Parameter;
 
 use Apitte\Core\Exception\Runtime\InvalidArgumentTypeException;
 use Apitte\Core\Schema\EndpointParameter;
+use Override;
 
 class EnumTypeMapper implements ITypeMapper
 {
@@ -11,6 +12,7 @@ class EnumTypeMapper implements ITypeMapper
 	/**
 	 * @inheritDoc
 	 */
+	#[Override]
 	public function normalize(mixed $value, array $options = []): string|int
 	{
 		/** @var EndpointParameter|null $endpoint */

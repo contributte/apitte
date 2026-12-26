@@ -5,10 +5,12 @@ namespace Apitte\Core\Schema\Validation;
 use Apitte\Core\Exception\Logical\InvalidSchemaException;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\UI\Controller\IController;
+use Override;
 
 class ControllerValidation implements IValidation
 {
 
+	#[Override]
 	public function validate(SchemaBuilder $builder): void
 	{
 		$this->validateInterface($builder);

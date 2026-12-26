@@ -7,6 +7,7 @@ use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\Utils\Helpers;
 use Apitte\Core\Utils\Regex;
+use Override;
 
 class RequestParameterValidation implements IValidation
 {
@@ -20,6 +21,7 @@ class RequestParameterValidation implements IValidation
 	{
 	}
 
+	#[Override]
 	public function validate(SchemaBuilder $builder): void
 	{
 		$this->validateInParameters($builder);

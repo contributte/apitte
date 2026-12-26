@@ -2,6 +2,7 @@
 
 namespace Apitte\OpenApi\SchemaDefinition;
 
+use Override;
 use Symfony\Component\Yaml\Yaml;
 
 class YamlDefinition implements IDefinition
@@ -16,6 +17,7 @@ class YamlDefinition implements IDefinition
 	/**
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function load(): array
 	{
 		$decode = Yaml::parseFile($this->file);

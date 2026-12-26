@@ -17,6 +17,7 @@ use Contributte\OpenApi\Tracy\SwaggerPanel;
 use Nette\DI\Definitions\Statement;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
+use Override;
 use Tracy\Bar;
 
 /**
@@ -25,6 +26,7 @@ use Tracy\Bar;
 class OpenApiPlugin extends Plugin
 {
 
+	#[Override]
 	public static function getName(): string
 	{
 		return 'openapi';
@@ -33,6 +35,7 @@ class OpenApiPlugin extends Plugin
 	/**
 	 * Register services
 	 */
+	#[Override]
 	public function loadPluginConfiguration(): void
 	{
 		$builder = $this->getContainerBuilder();
@@ -100,6 +103,7 @@ class OpenApiPlugin extends Plugin
 			->setAutowired(false);
 	}
 
+	#[Override]
 	public function beforePluginCompile(): void
 	{
 		$extension = $this->compiler->getExtension();
@@ -115,6 +119,7 @@ class OpenApiPlugin extends Plugin
 		]);
 	}
 
+	#[Override]
 	protected function getConfigSchema(): Schema
 	{
 		return Expect::from(new OpenApiConfig(), [

@@ -16,11 +16,13 @@ use Apitte\Core\Router\SimpleRouter;
 use Apitte\Core\Schema\Schema;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\DI\MissingServiceException;
+use Override;
 use Psr\Log\LoggerInterface;
 
 class CoreServicesPlugin extends Plugin
 {
 
+	#[Override]
 	public static function getName(): string
 	{
 		return 'core';
@@ -29,6 +31,7 @@ class CoreServicesPlugin extends Plugin
 	/**
 	 * Register services
 	 */
+	#[Override]
 	public function loadPluginConfiguration(): void
 	{
 		// Receive container builder
@@ -63,6 +66,7 @@ class CoreServicesPlugin extends Plugin
 			->setFactory(Schema::class);
 	}
 
+	#[Override]
 	public function beforePluginCompile(): void
 	{
 		$builder = $this->getContainerBuilder();
@@ -75,7 +79,7 @@ class CoreServicesPlugin extends Plugin
 			try {
 				$loggerDefinition = $builder->getDefinitionByType(LoggerInterface::class);
 				$errorHandlerDefinition->setFactory(PsrLogErrorHandler::class, [$loggerDefinition]);
-			} catch (MissingServiceException $exception) {
+			} catch (MissingServiceException) {
 				// No need to handle
 			}
 		}

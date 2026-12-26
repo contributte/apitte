@@ -9,6 +9,7 @@ use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\Schema;
 use Apitte\Core\Utils\Regex;
+use Override;
 
 class SimpleRouter implements IRouter
 {
@@ -19,6 +20,7 @@ class SimpleRouter implements IRouter
 	{
 	}
 
+	#[Override]
 	public function match(ApiRequest $request): ?ApiRequest
 	{
 		$endpoints = $this->schema->getEndpoints();

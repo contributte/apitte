@@ -208,3 +208,22 @@ Toolkit::test(function (): void {
 		$serializer->serialize($builder);
 	}, InvalidStateException::class, '#[RequestParameter(name="m1-p1", in=path)] is not defined in mask (#[Path] annotations)');
 });
+
+// Serialize: Exception - Parameter not in path has the same name as parameter in mask
+Toolkit::test(function (): void {
+	$serializer = new ArraySerializer();
+
+	$builder = new SchemaBuilder();
+
+	$c1 = $builder->addController('c1-class');
+	$c1->setId('c1-id');
+
+	$m1 = $c1->addMethod('m1');
+	$m1->setPath('/users/{id}');
+
+	$m1->addParameter('id', EndpointParameter::TYPE_INTEGER)->setIn(EndpointParameter::IN_HEADER);
+
+	Assert::exception(function () use ($serializer, $builder): void {
+		$serializer->serialize($builder);
+	}, InvalidStateException::class, '#[RequestParameter(name="id", in=header)] has the same name as parameter in mask "/users/{id}", names of parameters must be unique');
+});

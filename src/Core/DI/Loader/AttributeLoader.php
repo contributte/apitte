@@ -244,7 +244,7 @@ class AttributeLoader extends AbstractContainerLoader
 
 				// Parse #[RequestParameter] ================
 				if ($attribute instanceof RequestParameter) {
-					$this->addEndpointParameterToSchemaMethod($schemaMethod, $attribute);
+					$this->addEndpointParameterToSchemaMethod($controller, $schemaMethod, $attribute);
 
 					continue;
 				}
@@ -312,8 +312,19 @@ class AttributeLoader extends AbstractContainerLoader
 		return $attributes;
 	}
 
-	private function addEndpointParameterToSchemaMethod(SchemaMethod $schemaMethod, RequestParameter $requestParameter): void
+	private function addEndpointParameterToSchemaMethod(Controller $controller, SchemaMethod $schemaMethod, RequestParameter $requestParameter): void
 	{
+		// Parameters are identified by name only (in request attributes and schema), so a parameter with the same name
+		// would silently replace the previous one (e.g. "id" in path by "id" in header)
+		if ($schemaMethod->hasParameter($requestParameter->getName())) {
+			throw new InvalidStateException(sprintf(
+				'Duplicate #[RequestParameter(name="%s")] in "%s::%s()", names of parameters must be unique.',
+				$requestParameter->getName(),
+				$controller->getClass(),
+				$schemaMethod->getName()
+			));
+		}
+
 		$endpointParameter = $schemaMethod->addParameter($requestParameter->getName(), $requestParameter->getType());
 
 		$endpointParameter->setDescription($requestParameter->getDescription());

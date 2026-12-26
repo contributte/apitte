@@ -47,7 +47,7 @@ class SimpleErrorHandler implements IErrorHandler
 
 	protected function createResponseFromError(Throwable $error): ApiResponse
 	{
-		$code = $error instanceof ApiException ? $error->getCode() : 500;
+		$code = $error instanceof ApiException ? $error->getStatusCode() : 500;
 
 		$data = [
 			'status' => 'error',

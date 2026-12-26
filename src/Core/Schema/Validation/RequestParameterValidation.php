@@ -6,7 +6,7 @@ use Apitte\Core\Exception\Logical\InvalidSchemaException;
 use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\Utils\Helpers;
-use Apitte\Core\Utils\Regex;
+use Nette\Utils\Strings;
 
 class RequestParameterValidation implements IValidation
 {
@@ -87,7 +87,7 @@ class RequestParameterValidation implements IValidation
 
 				// Collect variable parameters from URL
 				// @phpcs:ignore SlevomatCodingStandard.PHP.DisallowReference.DisallowedInheritingVariableByReference
-				Regex::replaceCallback($mask, '#{([a-zA-Z0-9\-_]+)}#U', static function ($matches) use (&$maskParameters): string {
+				Strings::replace($mask, '#{([a-zA-Z0-9\-_]+)}#U', static function ($matches) use (&$maskParameters): string {
 					[, $variableName] = $matches;
 
 					// Build parameter pattern

@@ -12,6 +12,7 @@ use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\Schema;
 use Contributte\Psr7\Psr7ServerRequestFactory;
 use Contributte\Tester\Toolkit;
+use Nette\Utils\RegexpException;
 use Tester\Assert;
 
 // Match parameter {id}
@@ -135,4 +136,25 @@ Toolkit::test(function (): void {
 	$matched = $router->match($request);
 
 	Assert::null($matched);
+});
+
+// Error of regular expression is not hidden as not matched route
+Toolkit::test(function (): void {
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->addMethod('GET');
+	$endpoint->setPattern('#^/(a+)+$#');
+
+	$schema = new Schema();
+	$schema->addEndpoint($endpoint);
+
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('http://example.com/' . str_repeat('a', 100) . 'b'));
+	$router = new SimpleRouter($schema);
+
+	$backtrackLimit = ini_set('pcre.backtrack_limit', '100');
+
+	try {
+		Assert::exception(static fn () => $router->match($request), RegexpException::class);
+	} finally {
+		ini_set('pcre.backtrack_limit', (string) $backtrackLimit);
+	}
 });

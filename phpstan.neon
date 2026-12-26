@@ -36,9 +36,6 @@ parameters:
 		- message: '#.+(int|string|string\>)\|false.+#'
 		  path: %currentWorkingDirectory%/src/OpenApi/SchemaDefinition/Entity/EntityAdapter.php
 
-		# This should not happen because null is returned on error
-		- '#Method Apitte\\Core\\Utils\\Helpers::slashless\(\) should return string but returns string\|null\.#'
-
 		- message: "#^Dead catch - TypeError is never thrown in the try block.$#"
 		  path: src/Core/Mapping/Parameter/DateTimeTypeMapper.php
 		  count: 1

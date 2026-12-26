@@ -2,6 +2,9 @@
 
 namespace Apitte\Core\Utils;
 
+/**
+ * @deprecated Use Nette\Utils\Strings, which throws Nette\Utils\RegexpException on errors
+ */
 final class Regex
 {
 

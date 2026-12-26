@@ -2,6 +2,9 @@
 
 namespace Apitte\Negotiation\Http;
 
+/**
+ * @phpstan-consistent-constructor
+ */
 class ScalarEntity extends AbstractEntity
 {
 

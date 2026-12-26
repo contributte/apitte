@@ -10,6 +10,7 @@ use IteratorAggregate;
  * @template TKey of string|int
  * @template TValue of mixed
  * @implements IteratorAggregate<TKey, TValue>
+ * @phpstan-consistent-constructor
  */
 class ArrayEntity extends AbstractEntity implements IteratorAggregate, Countable
 {

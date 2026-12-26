@@ -16,7 +16,7 @@ class ApiBlueScreen
 				return null;
 			}
 
-			if (!$e->getContext()) {
+			if (in_array($e->getContext(), [null, false, '', []], true)) {
 				return null;
 			}
 

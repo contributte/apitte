@@ -112,7 +112,7 @@ class EntityAdapter implements IEntityAdapter
 		}
 
 		// Array shape
-		if (preg_match('~array<(\w+),\s?([^>]+)>~', $type, $m)) {
+		if (($m = Strings::match($type, '~array<(\w+),\s?([^>]+)>~')) !== null) {
 			return [
 				'type' => 'object',
 				'additionalProperties' => $this->getMetadata($m[2], $version),
@@ -308,7 +308,7 @@ class EntityAdapter implements IEntityAdapter
 			$nativeType = $this->getNativePropertyType($type, $property);
 
 			// If type is array/mixed or union/intersection of it, try to get more information from annotations
-			if (!preg_match('#[|&]?(array|mixed)[|&]?#', $nativeType)) {
+			if (Strings::match($nativeType, '#[|&]?(array|mixed)[|&]?#') === null) {
 				return $nativeType;
 			}
 		}
@@ -361,11 +361,13 @@ class EntityAdapter implements IEntityAdapter
 
 		$re = '#[\s*]@' . preg_quote($name, '#') . '(?=\s|$)(?:[ \t]+([^@\s]\S*))?#';
 
-		if ($ref->getDocComment() && preg_match($re, trim($ref->getDocComment(), '/*'), $m)) {
-			return $m[1] ?? null;
+		$comment = $ref->getDocComment();
+
+		if ($comment === false) {
+			return null;
 		}
 
-		return null;
+		return Strings::match(trim($comment, '/*'), $re)[1] ?? null;
 	}
 
 	private function getNativePropertyType(Type $type, ReflectionProperty $property): string

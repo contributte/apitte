@@ -5,6 +5,7 @@ namespace Apitte\Negotiation\Transformer;
 use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
+use Apitte\Core\Utils\Helpers;
 use GuzzleHttp\Psr7\Utils;
 use Nette\Utils\Json;
 
@@ -21,7 +22,7 @@ class JsonTransformer extends AbstractTransformer
 		if (isset($context['exception'])) {
 			$exception = $context['exception'];
 			// Convert exception to json
-			$content = Json::encode($this->extractException($exception));
+			$content = Helpers::encodeError($this->extractException($exception));
 			// Body written before the exception (shared stream of the response) must not be sent with the error
 			$response = $response
 				->withStatus($exception->getCode())

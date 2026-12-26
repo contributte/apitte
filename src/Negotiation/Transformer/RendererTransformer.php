@@ -2,6 +2,7 @@
 
 namespace Apitte\Negotiation\Transformer;
 
+use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
@@ -40,7 +41,16 @@ class RendererTransformer extends AbstractTransformer
 			throw new InvalidStateException(sprintf('Renderer "%s" must implement __invoke() method', $context['renderer']));
 		}
 
-		return $service($request, $response, $context);
+		$response = $service($request, $response, $context);
+
+		// Keep status code of exception, if renderer has not set an error one
+		$exception = $context['exception'] ?? null;
+
+		if ($exception instanceof ApiException && $response->getStatusCode() < 400) {
+			$response = $response->withStatus($exception->getCode());
+		}
+
+		return $response;
 	}
 
 }

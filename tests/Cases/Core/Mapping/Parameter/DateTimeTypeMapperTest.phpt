@@ -22,6 +22,10 @@ final class DateTimeTypeMapperTest extends TestCase
 
 		$datetime = $mapper->normalize((new DateTime('now'))->format(DATE_ATOM));
 		Assert::type(DateTimeImmutable::class, $datetime);
+
+		// Fractional seconds
+		Assert::same('2010-12-07T23:00:00.000000+00:00', $mapper->normalize('2010-12-07T23:00:00.000Z')->format('Y-m-d\\TH:i:s.uP'));
+		Assert::same('2010-12-07T23:00:00.123456+01:00', $mapper->normalize('2010-12-07T23:00:00.123456+01:00')->format('Y-m-d\\TH:i:s.uP'));
 	}
 
 	public function testFail(): void
@@ -48,13 +52,20 @@ final class DateTimeTypeMapperTest extends TestCase
 			$mapper->normalize('7.12.2010 23:00:00');
 		}, InvalidArgumentTypeException::class);
 
-		// Unfortunately not supported by PHP
 		Assert::exception(function () use ($mapper): void {
-			$mapper->normalize('2010-12-07T23:00:00.000Z');
+			$mapper->normalize('2010-12-07T23:00:00');
 		}, InvalidArgumentTypeException::class);
 
 		Assert::exception(function () use ($mapper): void {
-			$mapper->normalize('2010-12-07T23:00:00');
+			$mapper->normalize('2024-02-31T00:00:00+00:00');
+		}, InvalidArgumentTypeException::class);
+
+		Assert::exception(function () use ($mapper): void {
+			$mapper->normalize('2024-13-01T00:00:00+00:00');
+		}, InvalidArgumentTypeException::class);
+
+		Assert::exception(function () use ($mapper): void {
+			$mapper->normalize('2024-01-01T25:00:00+00:00');
 		}, InvalidArgumentTypeException::class);
 	}
 

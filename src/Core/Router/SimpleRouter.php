@@ -2,12 +2,13 @@
 
 namespace Apitte\Core\Router;
 
-use Apitte\Core\Exception\Api\ClientErrorException;
+use Apitte\Core\Exception\Api\MethodNotAllowedException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\RequestAttributes;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\Schema;
+use Apitte\Core\Utils\Helpers;
 use Apitte\Core\Utils\Regex;
 
 class SimpleRouter implements IRouter
@@ -25,13 +26,15 @@ class SimpleRouter implements IRouter
 
 		$exception = null;
 		$matched = null;
+		$allowedMethods = [];
 
 		// Iterate over all endpoints
 		foreach ($endpoints as $endpoint) {
 			try {
 				$matched = $this->matchEndpoint($endpoint, $request);
-			} catch (ClientErrorException $exception) {
+			} catch (MethodNotAllowedException $exception) {
 				// Don't throw exception unless we know there is no endpoint with same mask which support requested http method
+				$allowedMethods = array_merge($allowedMethods, $exception->getAllowedMethods());
 			}
 
 			// Skip if endpoint is not matched
@@ -47,7 +50,7 @@ class SimpleRouter implements IRouter
 		}
 
 		if ($exception !== null) {
-			throw $exception;
+			throw $exception->withAllowedMethods(array_values(array_unique($allowedMethods)));
 		}
 
 		return null;
@@ -60,7 +63,19 @@ class SimpleRouter implements IRouter
 
 		// Skip unsupported HTTP method
 		if ($request !== null && !$endpoint->hasMethod($request->getMethod())) {
-			throw new ClientErrorException(sprintf('Method "%s" is not allowed for endpoint "%s".', $request->getMethod(), $endpoint->getMask()), 405);
+			// HEAD is allowed wherever GET is (RFC 9110, section 9.3.2)
+			if ($request->getMethod() === Endpoint::METHOD_HEAD && $endpoint->hasMethod(Endpoint::METHOD_GET)) {
+				return $request;
+			}
+
+			$allowedMethods = $endpoint->getMethods();
+
+			if (in_array(Endpoint::METHOD_GET, $allowedMethods, true) && !in_array(Endpoint::METHOD_HEAD, $allowedMethods, true)) {
+				$allowedMethods[] = Endpoint::METHOD_HEAD;
+			}
+
+			throw (new MethodNotAllowedException(sprintf('Method "%s" is not allowed for endpoint "%s".', $request->getMethod(), $endpoint->getMask())))
+				->withAllowedMethods(array_values($allowedMethods));
 		}
 
 		return $request;
@@ -88,7 +103,8 @@ class SimpleRouter implements IRouter
 		// Fill path parameters with matched variables
 		foreach ($endpoint->getParametersByIn(EndpointParameter::IN_PATH) as $param) {
 			$name = $param->getName();
-			$parameters[$name] = $match[$name];
+			// Path is matched in encoded form, so encoded slash (%2F) does not split path segments
+			$parameters[$name] = rawurldecode($match[Helpers::patternGroupName($name)]);
 		}
 
 		// Fill query parameters with query params

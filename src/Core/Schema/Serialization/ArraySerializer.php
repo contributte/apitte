@@ -130,7 +130,7 @@ class ArraySerializer implements ISerializer
 			}
 
 			// Build parameter pattern
-			$pattern = sprintf('(?P<%s>[^/]+)', $variableName);
+			$pattern = sprintf('(?P<%s>[^/]+)', Helpers::patternGroupName($variableName));
 
 			// Build mask parameters
 			$maskParameters[$variableName] = [

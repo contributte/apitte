@@ -3,6 +3,7 @@
 namespace Apitte\Negotiation\Transformer;
 
 use Apitte\Core\Exception\ApiException;
+use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use GuzzleHttp\Psr7\Utils;
@@ -61,7 +62,9 @@ class CsvTransformer extends AbstractTransformer
 		foreach ($rows as $row) {
 			foreach ($row as $item) {
 				if (!is_scalar($item)) {
-					return 'CSV need flat array';
+					fclose($fp);
+
+					throw new InvalidStateException('CSV need flat array');
 				}
 			}
 
@@ -69,7 +72,7 @@ class CsvTransformer extends AbstractTransformer
 		}
 
 		rewind($fp);
-		$data = fread($fp, 1048576);
+		$data = stream_get_contents($fp);
 		fclose($fp);
 
 		return rtrim((string) $data, "\n");

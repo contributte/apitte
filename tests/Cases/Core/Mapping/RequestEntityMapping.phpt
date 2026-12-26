@@ -118,3 +118,49 @@ Toolkit::test(function (): void {
 		$entity = $entity->fromRequest($bodyRequest->withMethod('POST'));
 	}, ClientErrorException::class, 'Invalid json data');
 });
+
+// JSON body, which is not an object, is rejected
+Toolkit::test(function (): void {
+	$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))->withMethod('POST');
+	$entity = new NotEmptyEntity();
+
+	foreach (['[{"foo":1}]', '[1]', '"foo"', '123', 'null', 'true'] as $body) {
+		Assert::exception(
+			fn () => $entity->fromRequest($request->withBody(Utils::streamFor($body))),
+			ClientErrorException::class,
+			'Invalid json data, object expected',
+		);
+	}
+
+	Assert::type(NotEmptyEntity::class, $entity->fromRequest($request->withBody(Utils::streamFor('{}'))));
+	Assert::type(NotEmptyEntity::class, $entity->fromRequest($request->withBody(Utils::streamFor('[]'))));
+});
+
+// Optional request body may be omitted
+Toolkit::test(function (): void {
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+	$mapping = new RequestEntityMapping();
+
+	foreach ([false, true] as $required) {
+		$requestBody = new EndpointRequestBody();
+		$requestBody->setEntity(FooEntity::class);
+		$requestBody->setRequired($required);
+		$requestBody->setValidation(false);
+		$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+		$endpoint->setRequestBody($requestBody);
+
+		$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))
+			->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+			->withMethod('POST')
+			->withBody(Utils::streamFor(''));
+
+		if ($required) {
+			Assert::exception(fn () => $mapping->map($request, $response), ClientErrorException::class, 'Invalid json data');
+		} else {
+			Assert::null($mapping->map($request, $response)->getAttribute(RequestAttributes::ATTR_REQUEST_ENTITY));
+		}
+
+		$entity = $mapping->map($request->withBody(Utils::streamFor('{}')), $response)->getAttribute(RequestAttributes::ATTR_REQUEST_ENTITY);
+		Assert::type(FooEntity::class, $entity);
+	}
+});

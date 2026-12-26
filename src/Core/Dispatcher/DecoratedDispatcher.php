@@ -3,6 +3,7 @@
 namespace Apitte\Core\Dispatcher;
 
 use Apitte\Core\Decorator\DecoratorManager;
+use Apitte\Core\Exception\Api\MethodNotAllowedException;
 use Apitte\Core\Exception\Api\ServerErrorException;
 use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Exception\Logical\InvalidStateException;
@@ -56,6 +57,10 @@ class DecoratedDispatcher extends CoreDispatcher
 				throw $e;
 			}
 
+			if ($e instanceof MethodNotAllowedException) {
+				$response = $response->withHeader('Allow', implode(', ', $e->getAllowedMethods()));
+			}
+
 			// Rethrow error with response from decorator so error could be logged and response returned
 			throw new SnapshotException($e, $request, $response);
 		}
@@ -76,6 +81,11 @@ class DecoratedDispatcher extends CoreDispatcher
 			$request = $this->decoratorManager->decorateRequest($request, $response);
 		} catch (EarlyReturnResponseException $exception) {
 			return $this->decoratorManager->decorateResponse($request, $exception->getResponse());
+		} catch (SnapshotException $exception) {
+			throw $exception;
+		} catch (Throwable $exception) {
+			// Take a snapshot, so error (e.g. invalid request parameter) is negotiated with endpoint in response
+			throw new SnapshotException($exception, $request, $response);
 		}
 
 		try {

@@ -143,9 +143,9 @@ class EntityAdapter implements IEntityAdapter
 		}
 
 		// Get schema for class
-		if (class_exists($type)) {
+		if (class_exists($type) || is_a($type, DateTimeInterface::class, true)) {
 			// String is converted to DateTimeInterface internally in core
-			if (is_subclass_of($type, DateTimeInterface::class)) {
+			if (is_a($type, DateTimeInterface::class, true)) {
 				return [
 					'type' => 'string',
 					'format' => 'date-time',

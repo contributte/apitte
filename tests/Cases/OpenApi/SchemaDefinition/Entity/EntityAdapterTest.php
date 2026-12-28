@@ -4,6 +4,7 @@ namespace Tests\Cases\OpenApi\Cases\SchemaDefinition\Entity;
 
 use Apitte\Core\Exception\Logical\InvalidArgumentException;
 use Apitte\OpenApi\SchemaDefinition\Entity\EntityAdapter;
+use Countable;
 use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -122,7 +123,7 @@ final class EntityAdapterTest extends TestCase
 
 		Assert::same(
 			['type' => 'object'],
-			$adapter->getMetadata(DateTimeInterface::class)
+			$adapter->getMetadata(Countable::class)
 		);
 	}
 
@@ -148,6 +149,32 @@ final class EntityAdapterTest extends TestCase
 		Assert::same(
 			['type' => 'string', 'format' => 'date-time'],
 			$adapter->getMetadata(DateTime::class)
+		);
+
+		Assert::same(
+			['type' => 'string', 'format' => 'date-time'],
+			$adapter->getMetadata(DateTimeInterface::class)
+		);
+
+		Assert::same(
+			['nullable' => true, 'type' => 'string', 'format' => 'date-time'],
+			$adapter->getMetadata('?DateTimeInterface')
+		);
+
+		Assert::same(
+			['type' => 'array', 'items' => ['type' => 'string', 'format' => 'date-time']],
+			$adapter->getMetadata('list<DateTimeInterface>')
+		);
+
+		$entity = new class {
+
+			public DateTimeInterface $createdAt;
+
+		};
+
+		Assert::same(
+			['type' => 'object', 'properties' => ['createdAt' => ['type' => 'string', 'format' => 'date-time']]],
+			$adapter->getMetadata($entity::class)
 		);
 	}
 

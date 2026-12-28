@@ -2,6 +2,7 @@
 
 namespace Tests\Cases\OpenApi\Cases\SchemaDefinition\Entity;
 
+use Apitte\Core\Exception\Logical\InvalidArgumentException;
 use Apitte\OpenApi\SchemaDefinition\Entity\EntityAdapter;
 use DateTime;
 use DateTimeImmutable;
@@ -15,6 +16,7 @@ use Tests\Fixtures\ResponseEntity\ConstrainedEntity;
 use Tests\Fixtures\ResponseEntity\EmptyResponseEntity;
 use Tests\Fixtures\ResponseEntity\EnumEntity;
 use Tests\Fixtures\ResponseEntity\ExtendedConstrainedEntity;
+use Tests\Fixtures\ResponseEntity\GenericEntity;
 use Tests\Fixtures\ResponseEntity\MixedEntity;
 use Tests\Fixtures\ResponseEntity\NativeIntersectionEntity;
 use Tests\Fixtures\ResponseEntity\NativeUnionEntity;
@@ -241,6 +243,134 @@ final class EntityAdapterTest extends TestCase
 				],
 			],
 			$adapter->getMetadata(ArrayShapeEntity::class)
+		);
+	}
+
+	/**
+	 * @param mixed[] $expected
+	 * @dataProvider provideGenericTypes
+	 */
+	public function testGenericTypes(string $type, array $expected): void
+	{
+		Assert::same($expected, (new EntityAdapter())->getMetadata($type));
+	}
+
+	/**
+	 * @return iterable<array{string, mixed[]}>
+	 */
+	public function provideGenericTypes(): iterable
+	{
+		$list = static fn (array $items): array => ['type' => 'array', 'items' => $items];
+		$map = static fn (array $values): array => ['type' => 'object', 'additionalProperties' => $values];
+		$integer = ['type' => 'integer'];
+		$string = ['type' => 'string'];
+
+		// Lists
+		yield ['int[]', $list($integer)];
+		yield ['int[][]', $list($list($integer))];
+		yield ['list<int>', $list($integer)];
+		yield ['LIST<Int>', $list($integer)];
+		yield ['array<int>', $list($integer)];
+		yield ['non-empty-list<string>', $list($string)];
+		yield ['list<int[]>', $list($list($integer))];
+		yield ['list<int>[]', $list($list($integer))];
+		yield ['list<int|string>', $list(['oneOf' => [$integer, $string]])];
+		yield ['list<?int>', $list(['nullable' => true, 'type' => 'integer'])];
+		yield ['?list<int>', ['nullable' => true, 'type' => 'array', 'items' => $integer]];
+
+		// Maps
+		yield ['array<string,int>', $map($integer)];
+		yield ['array<string, int>', $map($integer)];
+		yield ['array<int|string, bool>', $map(['type' => 'boolean'])];
+		yield ['array<int, string>', $map($string)];
+		yield ['non-empty-array<string, int>', $map($integer)];
+		yield ['array<string, array<string, int>>', $map($map($integer))];
+		yield ['array<string, int>[]', $list($map($integer))];
+
+		// Unions and intersections of generic types
+		yield ['array<int>|string', ['oneOf' => [$list($integer), $string]]];
+		yield ['array<string, int|string>|int[]', ['oneOf' => [$map(['oneOf' => [$integer, $string]]), $list($integer)]]];
+		yield ['list<int>&array<string>', ['allOf' => [$list($integer), $list($string)]]];
+		yield ['int | string', ['oneOf' => [$integer, $string]]];
+
+		// Without items
+		yield ['array', ['type' => 'array']];
+		yield ['list', ['type' => 'array']];
+		yield ['array< >', ['type' => 'array']];
+
+		// Types with arguments which are not described
+		yield ['int<0, max>', $integer];
+		yield ['list<int<0, max>>', $list($integer)];
+		yield ['class-string<DateTime>', $string];
+		yield ['Traversable<int>', ['type' => 'object']];
+
+		// Special scalar types
+		foreach (['positive-int', 'negative-int', 'non-negative-int', 'non-positive-int'] as $type) {
+			yield [$type, $integer];
+		}
+
+		foreach (['non-empty-string', 'non-falsy-string', 'numeric-string', 'literal-string', 'class-string'] as $type) {
+			yield [$type, $string];
+		}
+
+		yield ['non-empty-string|string', $string];
+	}
+
+	/**
+	 * @dataProvider provideUnsupportedTypes
+	 */
+	public function testUnsupportedTypes(string $type, string $reported): void
+	{
+		Assert::exception(
+			static fn () => (new EntityAdapter())->getMetadata($type),
+			InvalidArgumentException::class,
+			sprintf("Unsupported or unconvertible variable type '%s'", $reported)
+		);
+	}
+
+	/**
+	 * @return iterable<array{string, string}>
+	 */
+	public function provideUnsupportedTypes(): iterable
+	{
+		yield ['resource', 'resource'];
+		yield ['array<int', 'array<int'];
+		yield ['array<>', 'array<>'];
+		yield ['key-of<Foo>', 'key-of'];
+		yield ['list<resource>', 'resource'];
+	}
+
+	public function testGenericEntity(): void
+	{
+		$list = static fn (array $items): array => ['type' => 'array', 'items' => $items];
+		$map = static fn (array $values): array => ['type' => 'object', 'additionalProperties' => $values];
+		$integer = ['type' => 'integer'];
+		$string = ['type' => 'string'];
+		$name = ['type' => 'object', 'properties' => ['name' => $string]];
+
+		Assert::same(
+			[
+				'type' => 'object',
+				'properties' => [
+					'listOfInt' => $list($integer),
+					'arrayOfObjects' => $list($name),
+					'mapWithSpace' => $map($name),
+					'mapOfUnion' => $map(['oneOf' => [$integer, $string]]),
+					'nestedMap' => $map($list($integer)),
+					'multiline' => $map($integer),
+					'nonEmptyString' => $string,
+					'positiveInt' => $integer,
+					'listOfIntRange' => $list($integer),
+					'intRange' => $integer,
+					'nullableList' => ['nullable' => true] + $list($string),
+					'listOfSelf' => $list(['type' => 'object']),
+					'mapOfSelf' => $map(['type' => 'object']),
+					'listOfSelfKeyword' => $list(['type' => 'object']),
+					'described' => $integer,
+					'withoutType' => ['type' => 'array'],
+				],
+			],
+			(new EntityAdapter())->getMetadata(GenericEntity::class)
 		);
 	}
 

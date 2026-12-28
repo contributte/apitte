@@ -77,3 +77,26 @@ Toolkit::test(function (): void {
 
 	Assert::same([$e1], $inspector->getEndpointsByTag('foo', 'foo1'));
 });
+
+// GetEndpointsByTag: values of all types, tag without value does not match any requested value
+Toolkit::test(function (): void {
+	$schema = new Schema();
+	$endpoints = [];
+
+	foreach (['none' => null, 'string' => 'public', 'number' => 2, 'list' => ['public', 'beta'], 'empty' => ''] as $name => $value) {
+		$endpoints[$name] = new Endpoint(new EndpointHandler('class', $name));
+		$endpoints[$name]->addTag('access', $value);
+		$schema->addEndpoint($endpoints[$name]);
+	}
+
+	$schema->addEndpoint(new Endpoint(new EndpointHandler('class', 'untagged')));
+
+	$inspector = new SchemaInspector($schema);
+
+	Assert::same([$endpoints['string'], $endpoints['list']], $inspector->getEndpointsByTag('access', 'public'));
+	Assert::same([$endpoints['list']], $inspector->getEndpointsByTag('access', 'beta'));
+	Assert::same([$endpoints['number']], $inspector->getEndpointsByTag('access', '2'));
+	Assert::same([], $inspector->getEndpointsByTag('access', 'private'));
+	Assert::same(array_values($endpoints), $inspector->getEndpointsByTag('access'));
+	Assert::same([], $inspector->getEndpointsByTag('role', 'public'));
+});

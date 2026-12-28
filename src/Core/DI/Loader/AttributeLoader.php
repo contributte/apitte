@@ -95,26 +95,8 @@ class AttributeLoader extends AbstractContainerLoader
 
 		// Iterate over all parents and analyse them
 		foreach ($parents as $parentClass) {
-			// Stop multiple analysing
-			if (isset($this->meta['services'][$parentClass])) {
-				// Just reference it in reflections
-				$reflections[$parentClass] = $this->meta['services'][$parentClass]['reflection'];
-
-				continue;
-			}
-
-			// Create reflection for parent class
-			$parentClassRf = new ReflectionClass($parentClass);
-			$reflections[$parentClass] = $parentClassRf;
-
-			// Index service
-			$this->meta['services'][$parentClass] = [
-				'reflection' => $parentClassRf,
-				'parents' => [],
-			];
-
-			// Analyse parent (recursive)
-			$this->analyseClass($parentClass);
+			// Analyse parent (recursive), it can be a controller too, so its parents must be indexed as well
+			$reflections[$parentClass] = $this->analyseClass($parentClass);
 		}
 
 		// Append all parents to this service

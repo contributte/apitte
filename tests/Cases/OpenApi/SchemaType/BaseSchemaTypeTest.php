@@ -92,6 +92,35 @@ final class BaseSchemaTypeTest extends TestCase
 		);
 	}
 
+	/**
+	 * @param mixed[]|null $values
+	 * @dataProvider provideEnums
+	 */
+	public function testEnum(?array $values, string $type): void
+	{
+		$endpointParameter = new EndpointParameter('foo', EndpointParameter::TYPE_ENUM);
+		$endpointParameter->setEnum($values);
+
+		Assert::same(['type' => $type], $this->baseSchemaType->createSchema($endpointParameter)->toArray());
+	}
+
+	/**
+	 * @return array<string, array{mixed[]|null, string}>
+	 */
+	public function provideEnums(): array
+	{
+		return [
+			'integers' => [[1, 2, 3], 'integer'],
+			'single integer' => [[0], 'integer'],
+			'strings' => [['asc', 'desc'], 'string'],
+			'numeric strings' => [['1', '2'], 'string'],
+			'mixed' => [[1, 'all'], 'string'],
+			'mixed starting with string' => [['all', 1], 'string'],
+			'empty' => [[], 'string'],
+			'not set' => [null, 'string'],
+		];
+	}
+
 	public function testUnknownTypeFallsBackToString(): void
 	{
 		// CoreMappingPlugin allows configuring custom parameter types, which pass

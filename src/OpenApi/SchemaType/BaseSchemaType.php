@@ -11,10 +11,14 @@ class BaseSchemaType implements ISchemaType
 	public function createSchema(EndpointParameter $endpointParameter): Schema
 	{
 		return match ($endpointParameter->getType()) {
-			EndpointParameter::TYPE_STRING,
-			EndpointParameter::TYPE_ENUM => new Schema(
+			EndpointParameter::TYPE_STRING => new Schema(
 				[
 					'type' => 'string',
+				]
+			),
+			EndpointParameter::TYPE_ENUM => new Schema(
+				[
+					'type' => $this->getEnumType($endpointParameter->getEnum() ?? []),
 				]
 			),
 			EndpointParameter::TYPE_INTEGER => new Schema(
@@ -46,6 +50,16 @@ class BaseSchemaType implements ISchemaType
 				]
 			),
 		};
+	}
+
+	/**
+	 * @param mixed[] $values
+	 */
+	private function getEnumType(array $values): string
+	{
+		$types = array_unique(array_map(get_debug_type(...), $values));
+
+		return $types === ['int'] ? 'integer' : 'string';
 	}
 
 }

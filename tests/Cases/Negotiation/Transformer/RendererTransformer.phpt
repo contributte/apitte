@@ -46,11 +46,13 @@ Toolkit::test(function (): void {
 	Assert::same(303, $response->getStatusCode());
 
 	// Exception without valid HTTP status code
-	$unknownException = new class ('Unknown', 0) extends ApiException {
+	foreach ([0, 600] as $code) {
+		$unknownException = new class ('Unknown', $code) extends ApiException {
 
-	};
-	$response = $transformer->transform($request, new ApiResponse(Psr7ResponseFactory::fromGlobal()), ['renderer' => 'renderer', 'exception' => $unknownException]);
-	Assert::same(200, $response->getStatusCode());
+		};
+		$response = $transformer->transform($request, new ApiResponse(Psr7ResponseFactory::fromGlobal()), ['renderer' => 'renderer', 'exception' => $unknownException]);
+		Assert::same(200, $response->getStatusCode());
+	}
 
 	$response = $transformer->transform($request, new ApiResponse(Psr7ResponseFactory::fromGlobal()), ['renderer' => 'renderer']);
 	Assert::same(200, $response->getStatusCode());

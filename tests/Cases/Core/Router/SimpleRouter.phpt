@@ -295,3 +295,36 @@ Toolkit::test(function (): void {
 		Assert::same($expected, (new SimpleRouter($schema))->match($request)?->getAttribute(RequestAttributes::ATTR_ENDPOINT));
 	}
 });
+
+// Methods allowed by several endpoints are listed once
+Toolkit::test(function (): void {
+	$schema = new Schema();
+
+	foreach (['/users/(?P<id>[^/]+)' => ['GET', 'PUT'], '/users/me' => ['GET', 'DELETE']] as $pattern => $methods) {
+		$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+		$endpoint->setMethods($methods);
+		$endpoint->setAttribute('pattern', $pattern);
+		$schema->addEndpoint($endpoint);
+	}
+
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('http://example.com/users/me')->withMethod('POST'));
+	$exception = Assert::exception(fn () => (new SimpleRouter($schema))->match($request), MethodNotAllowedException::class);
+	Assert::same(['GET', 'PUT', 'HEAD', 'DELETE'], $exception->getAllowedMethods());
+});
+
+// Special characters in negotiation suffix are matched literally
+Toolkit::test(function (): void {
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->addMethod('GET');
+	$endpoint->setAttribute('pattern', '/files/(?P<name>[^/]+)');
+	$endpoint->addParameter(new EndpointParameter('name'));
+	$endpoint->addNegotiation(new EndpointNegotiation('tar.gz'));
+
+	$schema = new Schema();
+	$schema->addEndpoint($endpoint);
+
+	foreach (['backup.tar.gz' => 'backup', 'backup.tar-gz' => 'backup.tar-gz'] as $path => $name) {
+		$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('http://example.com/files/' . $path));
+		Assert::same($name, (new SimpleRouter($schema))->match($request)?->getAttribute(RequestAttributes::ATTR_PARAMETERS)['name']);
+	}
+});

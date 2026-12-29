@@ -86,8 +86,10 @@ class RequestEntityMapping
 
 	protected function isBodyEmpty(ApiRequest $request): bool
 	{
-		// Size of stream is not always known (e.g. php://input)
-		return ($request->getBody()->getSize() ?? strlen($request->getContentsCopy())) === 0;
+		$body = $request->getBody();
+
+		// Size of stream is not always known, body has already been read, so it must be converted to string from the beginning
+		return ($body->getSize() ?? strlen((string) $body)) === 0;
 	}
 
 	protected function modify(object $entity, ApiRequest $request): object|null

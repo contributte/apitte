@@ -3,22 +3,26 @@
 require_once __DIR__ . '/../../../bootstrap.php';
 
 use Apitte\Core\Exception\Api\ClientErrorException;
+use Apitte\Core\Exception\Api\ValidationException;
 use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Core\Http\RequestAttributes;
 use Apitte\Core\Mapping\Request\IRequestEntity;
 use Apitte\Core\Mapping\RequestEntityMapping;
+use Apitte\Core\Mapping\Validator\BasicValidator;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointHandler;
 use Apitte\Core\Schema\EndpointRequestBody;
 use Contributte\Psr7\Psr7ResponseFactory;
 use Contributte\Psr7\Psr7ServerRequestFactory;
 use Contributte\Tester\Toolkit;
+use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\Utils;
 use Tester\Assert;
 use Tests\Fixtures\Mapping\Request\FooEntity;
 use Tests\Fixtures\Mapping\Request\NotEmptyEntity;
+use Tests\Fixtures\Mapping\Request\RequiredEntity;
 
 // Add entity to request
 Toolkit::test(function (): void {
@@ -252,4 +256,63 @@ Toolkit::test(function (): void {
 
 		Assert::same([$post, ['q' => '1']], $mapped->getEntity()->data);
 	}
+});
+
+// Optional request body of unknown size may be omitted
+Toolkit::test(function (): void {
+	$requestBody = new EndpointRequestBody();
+	$requestBody->setEntity(NotEmptyEntity::class);
+	$requestBody->setValidation(false);
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->setRequestBody($requestBody);
+
+	$map = static fn (string $body): ApiRequest => (new RequestEntityMapping())->map(
+		(new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))
+			->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+			->withMethod('POST')
+			->withBody(FnStream::decorate(Utils::streamFor($body), ['getSize' => static fn (): ?int => null])),
+		new ApiResponse(Psr7ResponseFactory::fromGlobal())
+	);
+
+	Assert::null($map('')->getEntity(null));
+	Assert::same(1, $map('{"foo":1}')->getEntity()->foo);
+});
+
+// Invalid entity created from query is not considered to be an omitted request body
+Toolkit::test(function (): void {
+	$requestBody = new EndpointRequestBody();
+	$requestBody->setEntity(RequiredEntity::class);
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->setRequestBody($requestBody);
+
+	$mapping = new RequestEntityMapping();
+	$mapping->setValidator(new BasicValidator());
+	$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))
+		->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+		->withMethod('GET')
+		->withBody(Utils::streamFor(''));
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+
+	Assert::exception(static fn () => $mapping->map($request, $response), ValidationException::class);
+	Assert::same('Foo', $mapping->map($request->withQueryParams(['title' => 'Foo']), $response)->getEntity()->title);
+});
+
+// Invalid optional request body of unknown size is not considered to be omitted
+Toolkit::test(function (): void {
+	$requestBody = new EndpointRequestBody();
+	$requestBody->setEntity(NotEmptyEntity::class);
+	$requestBody->setValidation(false);
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->setRequestBody($requestBody);
+
+	$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))
+		->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+		->withMethod('POST')
+		->withBody(FnStream::decorate(Utils::streamFor('{"foo":'), ['getSize' => static fn (): ?int => null]));
+
+	Assert::exception(
+		static fn () => (new RequestEntityMapping())->map($request, new ApiResponse(Psr7ResponseFactory::fromGlobal())),
+		ClientErrorException::class,
+		'Invalid json data'
+	);
 });

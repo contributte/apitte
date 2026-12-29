@@ -8,6 +8,7 @@ use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointNegotiation;
 use Apitte\Core\Schema\Schema;
 use Apitte\Debug\DI\DebugPlugin;
+use Apitte\Debug\Schema\Serialization\DebugSchemaDecorator;
 use Apitte\Negotiation\DI\NegotiationPlugin;
 use Contributte\Tester\Environment;
 use Contributte\Tester\Toolkit;
@@ -73,4 +74,15 @@ Toolkit::test(function (): void {
 // Debug suffixes are added also with a custom schema plugin
 Toolkit::test(function (): void {
 	Assert::contains('.debug', compileSuffixes(true, 'debug-plugin-custom-schema', CustomSchemaPlugin::class));
+});
+
+// Decorators registered for all containers are still applied
+Toolkit::test(function (): void {
+	CoreSchemaPlugin::$decorators['custom'] = new DebugSchemaDecorator();
+
+	try {
+		Assert::contains('.debug', compileSuffixes(false, 'debug-plugin-static-decorator'));
+	} finally {
+		unset(CoreSchemaPlugin::$decorators['custom']);
+	}
 });

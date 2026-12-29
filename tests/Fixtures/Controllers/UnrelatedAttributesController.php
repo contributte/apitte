@@ -8,10 +8,12 @@ use Missing\ClassAttribute;
 use Missing\MethodAttribute;
 use Override;
 use Stringable;
+use Tests\Fixtures\Attributes\Id;
 
 #[Path('/unrelated')]
 #[InternalTag]
 #[UnusableAttribute]
+#[Id]
 #[ClassAttribute]
 final class UnrelatedAttributesController extends ApiV1Controller implements Stringable
 {
@@ -26,6 +28,7 @@ final class UnrelatedAttributesController extends ApiV1Controller implements Str
 	}
 
 	#[UnusableAttribute]
+	#[Id]
 	#[Override]
 	public function __toString(): string
 	{

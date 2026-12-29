@@ -49,6 +49,9 @@ class GenericEntity
 	/** @var array<string, GenericEntity> */
 	public array $mapOfSelf;
 
+	/** @var list<GenericEntityItem> */
+	public array $listOfItems;
+
 	/** @var list<self> */
 	public array $listOfSelfKeyword;
 

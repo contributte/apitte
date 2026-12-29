@@ -392,6 +392,7 @@ final class EntityAdapterTest extends TestCase
 					'nullableList' => ['nullable' => true] + $list($string),
 					'listOfSelf' => $list(['type' => 'object']),
 					'mapOfSelf' => $map(['type' => 'object']),
+					'listOfItems' => $list(['type' => 'object', 'properties' => ['id' => $integer]]),
 					'listOfSelfKeyword' => $list(['type' => 'object']),
 					'described' => $integer,
 					'withoutType' => ['type' => 'array'],

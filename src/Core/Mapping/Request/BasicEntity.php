@@ -7,6 +7,8 @@ use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Mapping\TReflectionProperties;
 use Apitte\Core\Schema\Endpoint;
 use Nette\Utils\JsonException;
+use ReflectionNamedType;
+use ReflectionProperty;
 use TypeError;
 
 /**
@@ -76,7 +78,13 @@ abstract class BasicEntity extends AbstractEntity
 				$propNameStr = (string) $propName;
 
 				if (property_exists($inst, $propNameStr)) {
-					$ref = new \ReflectionProperty($inst, $propNameStr);
+					$ref = new ReflectionProperty($inst, $propNameStr);
+
+					// PHP would only truncate the number, leave the property uninitialized as for other invalid values
+					if ($this->isTruncated($ref, $value)) {
+						continue;
+					}
+
 					$ref->setValue($inst, $value);
 				} elseif (method_exists($inst, '__set')) {
 					$inst->__set($propName, $value);
@@ -119,6 +127,24 @@ abstract class BasicEntity extends AbstractEntity
 	protected function fromGetRequest(ApiRequest $request): self
 	{
 		return $this->factory($request->getQueryParams());
+	}
+
+	/**
+	 * Would the number lose its fractional part when it is assigned to the property?
+	 */
+	private function isTruncated(ReflectionProperty $property, mixed $value): bool
+	{
+		$type = $property->getType();
+
+		if (!$type instanceof ReflectionNamedType || $type->getName() !== 'int') {
+			return false;
+		}
+
+		if (!is_float($value) && !(is_string($value) && is_numeric($value))) {
+			return false;
+		}
+
+		return floor((float) $value) !== (float) $value;
 	}
 
 }

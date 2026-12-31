@@ -75,8 +75,6 @@ abstract class BaseApplication implements IApplication
 			$response->getReasonPhrase()
 		);
 
-		header($httpHeader, true, $response->getStatusCode());
-
 		foreach ($response->getHeaders() as $name => $values) {
 			$replace = in_array(strtolower($name), self::UNIQUE_HEADERS, true);
 
@@ -84,6 +82,9 @@ abstract class BaseApplication implements IApplication
 				header(sprintf('%s: %s', $name, $value), $replace);
 			}
 		}
+
+		// Status must be sent after headers, PHP changes it when some of them are sent (e.g. Location or WWW-Authenticate)
+		header($httpHeader, true, $response->getStatusCode());
 
 		$stream = $response->getBody();
 

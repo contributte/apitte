@@ -39,13 +39,22 @@ class CoreDefinition implements IVersionAwareDefinition
 	public function load(): array
 	{
 		$data = ['paths' => []];
+		$controllers = [];
 
 		foreach ($this->getEndpoints() as $endpoint) {
 			foreach ($endpoint->getMethods() as $method) {
 				$data['paths'][(string) $endpoint->getMask()][strtolower($method)] = $this->createOperation($endpoint);
 			}
 
-			$data = Helpers::merge($endpoint->getOpenApi()['controller'] ?? [], $data);
+			// Definition of controller is the same for all its endpoints, so it must be merged only once (lists would be duplicated)
+			$controller = $endpoint->getOpenApi()['controller'] ?? [];
+			$key = serialize($controller);
+			unset($controllers[$key]);
+			$controllers[$key] = $controller;
+		}
+
+		foreach ($controllers as $controller) {
+			$data = Helpers::merge($controller, $data);
 		}
 
 		return $data;

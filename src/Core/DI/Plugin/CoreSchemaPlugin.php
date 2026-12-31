@@ -48,7 +48,7 @@ class CoreSchemaPlugin extends Plugin
 
 		$schemaDefinition = $builder->getDefinition($this->extensionPrefix('core.schema'));
 		assert($schemaDefinition instanceof ServiceDefinition);
-		$schemaDefinition->setFactory('@' . $this->extensionPrefix('core.schema.hydrator') . '::hydrate', [$this->compileSchema()]);
+		$schemaDefinition->setFactory('@' . $this->extensionPrefix('core.schema.hydrator') . '::hydrate', [$this->escapeReferences($this->compileSchema())]);
 	}
 
 	protected function getConfigSchema(): Schema
@@ -115,7 +115,7 @@ class CoreSchemaPlugin extends Plugin
 				$schema = Arrays::mergeTree($schema, $adapter->load($file));
 			}
 
-			$loader = new NeonLoader($schema);
+			$loader = new NeonLoader($this->unescapeReferences($schema));
 			$builder = $loader->load($builder);
 		}
 
@@ -145,6 +145,39 @@ class CoreSchemaPlugin extends Plugin
 		$validator->validate($builder);
 
 		return $builder;
+	}
+
+	/**
+	 * Texts starting with @ (e.g. in descriptions) must be escaped, otherwise they are considered to be references to services
+	 *
+	 * @param mixed[] $schema
+	 * @return mixed[]
+	 */
+	private function escapeReferences(array $schema): array
+	{
+		return array_map(fn (mixed $value): mixed => match (true) {
+			is_array($value) => $this->escapeReferences($value),
+			is_string($value) && str_starts_with($value, '@') => '@' . $value,
+			default => $value,
+		}, $schema);
+	}
+
+	/**
+	 * NeonAdapter escapes quoted texts starting with @, escaping is reverted because texts from all loaders are escaped at once
+	 *
+	 * @param mixed[] $schema
+	 * @return mixed[]
+	 */
+	private function unescapeReferences(array $schema): array
+	{
+		$unescape = static fn (mixed $value): mixed => is_string($value) && str_starts_with($value, '@@') ? substr($value, 1) : $value;
+		$unescaped = [];
+
+		foreach ($schema as $key => $value) {
+			$unescaped[$unescape($key)] = is_array($value) ? $this->unescapeReferences($value) : $unescape($value);
+		}
+
+		return $unescaped;
 	}
 
 }

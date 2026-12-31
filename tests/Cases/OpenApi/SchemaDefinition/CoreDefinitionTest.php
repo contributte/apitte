@@ -10,6 +10,9 @@ use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\EndpointRequestBody;
 use Apitte\Core\Schema\EndpointResponse;
 use Apitte\Core\Schema\Schema;
+use Apitte\OpenApi\SchemaBuilder;
+use Apitte\OpenApi\SchemaDefinition\ArrayDefinition;
+use Apitte\OpenApi\SchemaDefinition\BaseDefinition;
 use Apitte\OpenApi\SchemaDefinition\CoreDefinition;
 use Apitte\OpenApi\SchemaDefinition\Entity\EntityAdapter;
 use Apitte\OpenApi\SchemaDefinition\IVersionAwareDefinition;
@@ -233,6 +236,81 @@ final class CoreDefinitionTest extends TestCase
 		$properties = $data['paths']['/nullable']['get']['responses'][200]['content']['application/json']['schema']['properties'];
 		Assert::false(isset($properties['nullableUnion']['nullable']));
 		Assert::same(['type' => 'null'], end($properties['nullableUnion']['oneOf']));
+	}
+
+	public function testControllerIsMergedOnce(): void
+	{
+		$users = ['info' => ['title' => 'Users'], 'tags' => [['name' => 'Users', 'description' => 'Users of the application']]];
+		$orders = ['info' => ['title' => 'Orders', 'version' => '2.0.0'], 'tags' => [['name' => 'Orders']]];
+		$schema = new Schema();
+
+		$this->addEndpoint($schema, 'UsersController', '/users', ['GET', 'POST'], ['controller' => $users]);
+		$this->addEndpoint($schema, 'OrdersController', '/orders', ['GET'], ['controller' => $orders]);
+		$this->addEndpoint($schema, 'UsersController', '/users/{id}', ['GET'], ['controller' => $users]);
+		$this->addEndpoint($schema, 'StatusController', '/status', ['GET'], []);
+
+		$data = (new CoreDefinition($schema, new EntityAdapter()))->load();
+
+		// The controller of the last endpoint has priority
+		Assert::same(
+			['paths' => ['/users', '/orders', '/users/{id}', '/status'], 'info' => ['title' => 'Users', 'version' => '2.0.0']],
+			['paths' => array_keys($data['paths']), 'info' => $data['info']]
+		);
+		Assert::same([...$orders['tags'], ...$users['tags']], $data['tags']);
+		Assert::same(['get', 'post'], array_keys($data['paths']['/users']));
+	}
+
+	public function testOpenApiIsMergedOnAllLevels(): void
+	{
+		$controller = [
+			'tags' => [['name' => 'Users']],
+			'paths' => ['/users' => ['get' => ['summary' => 'Summary from controller', 'deprecated' => true]]],
+		];
+		$schema = new Schema();
+		$this->addEndpoint($schema, 'UsersController', '/users', ['GET'], [
+			'controller' => $controller,
+			'method' => ['summary' => 'Summary from method', 'description' => 'List of users', 'tags' => ['Users']],
+		]);
+		$this->addEndpoint($schema, 'UsersController', '/users/{id}', ['GET'], ['controller' => $controller]);
+
+		$builder = new SchemaBuilder();
+		$builder->addDefinition(new BaseDefinition());
+		$builder->addDefinition(new CoreDefinition($schema, new EntityAdapter()));
+		$builder->addDefinition(new ArrayDefinition(['info' => ['title' => 'API'], 'tags' => [['name' => 'Orders']]]));
+
+		Assert::same(
+			[
+				'openapi' => '3.0.2',
+				'info' => ['title' => 'API', 'version' => '1.0.0'],
+				'paths' => [
+					'/users' => [
+						'get' => [
+							'deprecated' => true,
+							'tags' => ['Users'],
+							'summary' => 'Summary from controller',
+							'description' => 'List of users',
+							'responses' => [],
+						],
+					],
+					'/users/{id}' => ['get' => ['responses' => []]],
+				],
+				'tags' => [['name' => 'Users'], ['name' => 'Orders']],
+			],
+			$builder->build()->toArray()
+		);
+	}
+
+	/**
+	 * @param string[] $methods
+	 * @param mixed[] $openApi
+	 */
+	private function addEndpoint(Schema $schema, string $class, string $mask, array $methods, array $openApi): void
+	{
+		$endpoint = new Endpoint(new EndpointHandler($class, 'method'));
+		$endpoint->setMask($mask);
+		$endpoint->setMethods($methods);
+		$endpoint->setOpenApi($openApi);
+		$schema->addEndpoint($endpoint);
 	}
 
 }

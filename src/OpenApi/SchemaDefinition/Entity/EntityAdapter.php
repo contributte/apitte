@@ -28,6 +28,11 @@ class EntityAdapter implements IEntityAdapter
 {
 
 	/**
+	 * Generic arguments of a type including nested ones, e.g. <string, list<int>>
+	 */
+	private const GENERICS = '<(?:[^<>]|(?&generics))*>';
+
+	/**
 	 * Constraints of nested objects are described only if the validator cascades into them
 	 */
 	private bool $describeConstraints = true;
@@ -52,16 +57,14 @@ class EntityAdapter implements IEntityAdapter
 		// Normalize null type
 		$type = str_replace('?', 'null|', $type);
 
-		$usesUnionType = str_contains($type, '|');
-		$usesIntersectionType = str_contains($type, '&');
+		// Unions and intersections in generic arguments belong to the nested type
+		$outerType = Strings::replace($type, '#(?<generics>' . self::GENERICS . ')#');
+		$usesUnionType = str_contains($outerType, '|');
+		$usesIntersectionType = str_contains($outerType, '&');
 
 		// Get schema for all possible types
 		if ($usesUnionType || $usesIntersectionType) {
-			$types = preg_split('#([&|])#', $type, -1, PREG_SPLIT_NO_EMPTY);
-
-			if ($types === false) {
-				throw new RuntimeException('Could not parse type ' . $type);
-			}
+			$types = $this->splitType($type, '&|');
 
 			// Filter out duplicate definitions
 			$types = array_map(fn (string $type): string => $this->normalizeType($type), $types);
@@ -103,7 +106,7 @@ class EntityAdapter implements IEntityAdapter
 
 		// Get schema for array
 		if (str_ends_with($type, '[]')) {
-			$subType = Strings::replace($type, '#\\[\\]#', '');
+			$subType = substr($type, 0, -2);
 
 			return [
 				'type' => 'array',
@@ -111,11 +114,26 @@ class EntityAdapter implements IEntityAdapter
 			];
 		}
 
-		// Array shape
-		if (($m = Strings::match($type, '~array<(\w+),\s?([^>]+)>~')) !== null) {
+		// Generic type
+		if (($m = Strings::match($type, '~^([^<]+)<(.+)>$~')) !== null) {
+			$baseType = $this->normalizeType($m[1]);
+			$arguments = $this->splitType($m[2], ',');
+
+			// Arguments of other types (e.g. int<0, 10> or class-string<Foo>) are not described
+			if (strtolower($baseType) !== 'array' || $arguments === []) {
+				return $this->getMetadata($baseType, $version);
+			}
+
+			if (count($arguments) === 1) {
+				return [
+					'type' => 'array',
+					'items' => $this->getMetadata($arguments[0], $version),
+				];
+			}
+
 			return [
 				'type' => 'object',
-				'additionalProperties' => $this->getMetadata($m[2], $version),
+				'additionalProperties' => $this->getMetadata($arguments[1], $version),
 			];
 		}
 
@@ -125,9 +143,9 @@ class EntityAdapter implements IEntityAdapter
 		}
 
 		// Get schema for class
-		if (class_exists($type)) {
+		if (class_exists($type) || is_a($type, DateTimeInterface::class, true)) {
 			// String is converted to DateTimeInterface internally in core
-			if (is_subclass_of($type, DateTimeInterface::class)) {
+			if (is_a($type, DateTimeInterface::class, true)) {
 				return [
 					'type' => 'string',
 					'format' => 'date-time',
@@ -186,6 +204,10 @@ class EntityAdapter implements IEntityAdapter
 				if ($subType === $type) {
 					$propertyType = 'object';
 				}
+			}
+
+			if (str_contains($propertyType, '<')) {
+				$propertyType = Strings::replace($propertyType, '#(?<![\w\\\\])' . preg_quote($type, '#') . '(?![\w\\\\])#', 'object');
 			}
 
 			$describeConstraints = $this->describeConstraints;
@@ -295,9 +317,34 @@ class EntityAdapter implements IEntityAdapter
 			'boolean' => 'bool',
 			'false' => 'bool',
 			'true' => 'bool',
+			// PHPStan types
+			'positive-int' => 'int',
+			'negative-int' => 'int',
+			'non-negative-int' => 'int',
+			'non-positive-int' => 'int',
+			'non-empty-string' => 'string',
+			'non-falsy-string' => 'string',
+			'numeric-string' => 'string',
+			'literal-string' => 'string',
+			'class-string' => 'string',
+			'list' => 'array',
+			'non-empty-list' => 'array',
+			'non-empty-array' => 'array',
 		];
 
 		return $map[strtolower($type)] ?? $type;
+	}
+
+	/**
+	 * Splits a type by any of given separators, those in generic arguments are kept
+	 *
+	 * @return list<string>
+	 */
+	private function splitType(string $type, string $separators): array
+	{
+		$matches = Strings::matchAll($type, '#(?:(?<generics>' . self::GENERICS . ')|[^<>\s' . $separators . '])+#');
+
+		return array_column($matches, 0);
 	}
 
 	private function getPropertyType(ReflectionProperty $property): ?string
@@ -319,10 +366,10 @@ class EntityAdapter implements IEntityAdapter
 			return $nativeType;
 		}
 
-		if (($type = preg_replace('#\s.*#', '', $annotation)) !== null) {
+		if (($type = preg_replace('#[\s*]+#', '', $annotation)) !== null) {
 			$class = Reflection::getPropertyDeclaringClass($property);
 
-			return preg_replace_callback('#[\w\\\\]+#', function ($m) use ($class): string {
+			return preg_replace_callback('#[\w\\\\-]+#', function ($m) use ($class): string {
 				static $phpdocKnownTypes = [
 					// phpcs:disable
 					'bool', 'boolean', 'false', 'true',
@@ -334,7 +381,12 @@ class EntityAdapter implements IEntityAdapter
 
 				$lower = $m[0];
 
-				if (in_array($lower, $phpdocKnownTypes, true)) {
+				// Limits of integers, e.g. int<0, max>
+				if (is_numeric($lower)) {
+					return $lower;
+				}
+
+				if (in_array($lower, $phpdocKnownTypes, true) || $lower === 'list' || str_contains($lower, '-')) {
 					return $this->normalizeType($lower);
 				}
 
@@ -359,7 +411,8 @@ class EntityAdapter implements IEntityAdapter
 			throw new InvalidStateException('You have to enable phpDoc comments in opcode cache.');
 		}
 
-		$re = '#[\s*]@' . preg_quote($name, '#') . '(?=\s|$)(?:[ \t]+([^@\s]\S*))?#';
+		// Type ends with the first whitespace outside of generic arguments
+		$re = '#[\s*]@' . preg_quote($name, '#') . '(?=\s|$)(?:[ \t]+((?!@)(?:(?<generics>' . self::GENERICS . ')|\S)+))?#';
 
 		$comment = $ref->getDocComment();
 

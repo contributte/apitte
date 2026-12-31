@@ -234,7 +234,7 @@ final class UserDetailController extends BaseV1Controller
 
 Entity is loaded by reflection, it loads all public properties using `EntityAdapter`.
 
-- Property types are read from native types and `@var` phpdoc (including `Type[]` and `array<string, Type>`).
+- Property types are read from native types and `@var` phpdoc (including `Type[]`, `list<Type>`, `array<string, Type>` and PHPStan types such as `non-empty-string`).
 - `DateTimeInterface` is described as `string` with `date-time` format.
 - Enums are described by their values (backed enums) or case names (pure enums).
 - If [contributte/validator](https://github.com/contributte/validator) (or plain [symfony/validator](https://symfony.com/doc/current/validation.html)) is installed, constraints of properties are described too:

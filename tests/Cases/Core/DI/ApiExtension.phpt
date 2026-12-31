@@ -20,6 +20,7 @@ use Nette\DI\Compiler;
 use Nette\DI\Container;
 use Nette\DI\ContainerLoader;
 use Tester\Assert;
+use Tests\Fixtures\Controllers\AtSignController;
 use Tests\Fixtures\Controllers\AttributeFoobarController;
 use Tests\Fixtures\Psr\DummyLogger;
 
@@ -148,6 +149,104 @@ Toolkit::test(function (): void {
 	/** @var RequestParameterMapping $mapping*/
 	$mapping = $container->getService('api.mapping.request.parameters.mapping');
 	Assert::type(StringTypeMapper::class, $mapping->getMapper('bar'));
+});
+
+// Texts starting with @ in schema are not references to services
+Toolkit::test(function (): void {
+	$loader = new ContainerLoader(Environment::getTestDir(), true);
+	$class = $loader->load(function (Compiler $compiler): void {
+		$compiler->addExtension('api', new ApiExtension());
+		$compiler->addConfig([
+			'parameters' => [
+				'debugMode' => true,
+			],
+			'services' => [
+				AtSignController::class,
+			],
+		]);
+	}, 6);
+
+	/** @var Container $container */
+	$container = new $class();
+
+	/** @var Schema $schema */
+	$schema = $container->getService('api.core.schema');
+	$endpoint = $schema->getEndpoints()[0];
+
+	Assert::same('@internal', $endpoint->getTag('single'));
+	Assert::same('@@all', $endpoint->getTag('double'));
+	Assert::same('@', $endpoint->getTag('sign'));
+	Assert::same('@stdClass::Foo', $endpoint->getResponses()['200']->getDescription());
+	Assert::same('@id', $endpoint->getParameters()['id']->getDescription());
+	Assert::same(['@asc', 'desc@', '@@random'], $endpoint->getParameters()['sort']->getEnum());
+	Assert::same(['description' => '@foo', 'x-owner' => ['name' => '@team', 'mail' => 'api@example.com']], $endpoint->getOpenApi()['method']);
+});
+
+// Texts starting with @ in schema loaded from NEON files are not references to services
+Toolkit::test(function (): void {
+	$file = Environment::getTestDir() . '/schema.neon';
+	file_put_contents($file, <<<'NEON'
+		Tests\Fixtures\Controllers\AtSignController:
+			path: /at-sign
+			methods:
+				index:
+					path: '/{id}'
+					methods: [GET]
+					tags:
+						single: '@internal'
+						unquoted: @internal
+						sign: '@'
+						number: 2
+					parameters:
+						id:
+							description: '@id'
+						sort:
+							in: query
+							enum: ['@asc', desc@, 3]
+					openapi:
+						'@key': '@foo'
+						x-owner:
+							name: '@team'
+							mail: api@example.com
+		NEON);
+
+	$loader = new ContainerLoader(Environment::getTestDir(), true);
+	$class = $loader->load(function (Compiler $compiler) use ($file): void {
+		$compiler->addExtension('api', new ApiExtension());
+		$compiler->addConfig([
+			'parameters' => [
+				'debugMode' => true,
+			],
+			'services' => [
+				AtSignController::class,
+			],
+			'api' => [
+				'plugins' => [
+					CoreSchemaPlugin::class => [
+						'loaders' => [
+							'annotations' => ['enable' => false],
+							'neon' => ['enable' => true, 'files' => [$file]],
+						],
+					],
+				],
+			],
+		]);
+	}, 7);
+
+	/** @var Container $container */
+	$container = new $class();
+
+	/** @var Schema $schema */
+	$schema = $container->getService('api.core.schema');
+	$endpoint = $schema->getEndpoints()[0];
+
+	Assert::same('@internal', $endpoint->getTag('single'));
+	Assert::same('@internal', $endpoint->getTag('unquoted'));
+	Assert::same('@', $endpoint->getTag('sign'));
+	Assert::same(2, $endpoint->getTag('number'));
+	Assert::same('@id', $endpoint->getParameters()['id']->getDescription());
+	Assert::same(['@asc', 'desc@', 3], $endpoint->getParameters()['sort']->getEnum());
+	Assert::same(['@key' => '@foo', 'x-owner' => ['name' => '@team', 'mail' => 'api@example.com']], $endpoint->getOpenApi()['method']);
 });
 
 // Config is typed

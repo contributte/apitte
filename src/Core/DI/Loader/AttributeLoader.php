@@ -24,6 +24,18 @@ use ReflectionMethod;
 class AttributeLoader extends AbstractContainerLoader
 {
 
+	private const ATTRIBUTES = [
+		Id::class,
+		Method::class,
+		Negotiation::class,
+		OpenApi::class,
+		Path::class,
+		RequestBody::class,
+		RequestParameter::class,
+		Response::class,
+		Tag::class,
+	];
+
 	/** @var mixed[] */
 	private array $meta = [
 		'services' => [],
@@ -95,26 +107,8 @@ class AttributeLoader extends AbstractContainerLoader
 
 		// Iterate over all parents and analyse them
 		foreach ($parents as $parentClass) {
-			// Stop multiple analysing
-			if (isset($this->meta['services'][$parentClass])) {
-				// Just reference it in reflections
-				$reflections[$parentClass] = $this->meta['services'][$parentClass]['reflection'];
-
-				continue;
-			}
-
-			// Create reflection for parent class
-			$parentClassRf = new ReflectionClass($parentClass);
-			$reflections[$parentClass] = $parentClassRf;
-
-			// Index service
-			$this->meta['services'][$parentClass] = [
-				'reflection' => $parentClassRf,
-				'parents' => [],
-			];
-
-			// Analyse parent (recursive)
-			$this->analyseClass($parentClass);
+			// Analyse parent (recursive), it can be a controller too, so its parents must be indexed as well
+			$reflections[$parentClass] = $this->analyseClass($parentClass);
 		}
 
 		// Append all parents to this service
@@ -204,7 +198,7 @@ class AttributeLoader extends AbstractContainerLoader
 			// Read method attributes
 			$attributes = $this->getMethodAttributes($method);
 
-			// Skip if method has no #[Path]/#[Method] attributes
+			// Skip if method has no attributes of Apitte (e.g. only #[Override])
 			if (count($attributes) <= 0) {
 				continue;
 			}
@@ -289,13 +283,7 @@ class AttributeLoader extends AbstractContainerLoader
 	 */
 	protected function getClassAttributes(ReflectionClass $class): array
 	{
-		$attributes = [];
-
-		foreach ($class->getAttributes() as $attribute) {
-			$attributes[] = $attribute->newInstance();
-		}
-
-		return $attributes;
+		return $this->createAttributes($class);
 	}
 
 	/**
@@ -303,13 +291,7 @@ class AttributeLoader extends AbstractContainerLoader
 	 */
 	protected function getMethodAttributes(ReflectionMethod $method): array
 	{
-		$attributes = [];
-
-		foreach ($method->getAttributes() as $attribute) {
-			$attributes[] = $attribute->newInstance();
-		}
-
-		return $attributes;
+		return $this->createAttributes($method);
 	}
 
 	private function addEndpointParameterToSchemaMethod(SchemaMethod $schemaMethod, RequestParameter $requestParameter): void
@@ -337,6 +319,50 @@ class AttributeLoader extends AbstractContainerLoader
 		$endpointResponse = $schemaMethod->addResponse($response->getCode(), $response->getDescription());
 
 		$endpointResponse->setEntity($response->getEntity());
+	}
+
+	/**
+	 * Creates attributes of Apitte, unrelated ones are ignored
+	 *
+	 * @param ReflectionClass<object>|ReflectionMethod $reflection
+	 * @return object[]
+	 */
+	private function createAttributes(ReflectionClass|ReflectionMethod $reflection): array
+	{
+		$instances = [];
+
+		foreach ($reflection->getAttributes() as $attribute) {
+			if ($this->isApitteAttribute($attribute->getName())) {
+				$instances[] = $attribute->newInstance();
+			}
+		}
+
+		return $instances;
+	}
+
+	private function isApitteAttribute(string $name): bool
+	{
+		foreach (self::ATTRIBUTES as $class) {
+			if (is_a($name, $class, true)) {
+				return true;
+			}
+		}
+
+		if (class_exists($name)) {
+			return false;
+		}
+
+		// Missing attribute is probably meant for Apitte (e.g. forgotten use), creating it fails with a proper error
+		$shortNames = array_map($this->getShortName(...), self::ATTRIBUTES);
+
+		return str_starts_with($name, 'Apitte\\') || in_array($this->getShortName($name), $shortNames, true);
+	}
+
+	private function getShortName(string $class): string
+	{
+		$parts = explode('\\', $class);
+
+		return end($parts);
 	}
 
 }

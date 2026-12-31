@@ -41,8 +41,13 @@ class SchemaInspector
 				// Skip if value is provided and values are not matched
 				$tagval = $endpoint->getTag($name);
 
-				// If tagval is string, try to compare strings
-				if (is_string($tagval) && $tagval !== $value) {
+				// Tag without value cannot match the requested value
+				if ($tagval === null) {
+					continue;
+				}
+
+				// If tagval is scalar (e.g. number from NEON), try to compare strings
+				if (is_scalar($tagval) && (string) $tagval !== $value) {
 					continue;
 				}
 

@@ -4,7 +4,7 @@ namespace Apitte\Core\Schema\Validation;
 
 use Apitte\Core\Exception\Logical\InvalidSchemaException;
 use Apitte\Core\Schema\SchemaBuilder;
-use Apitte\Core\Utils\Regex;
+use Nette\Utils\Strings;
 
 class PathValidation implements IValidation
 {
@@ -90,7 +90,7 @@ class PathValidation implements IValidation
 				// -> 0-9
 				// -> -_/{}
 				// @regex https://regex101.com/r/d7f5YI/1
-				$match = Regex::match($path, '#([^a-zA-Z0-9\-_\/{}]+)#');
+				$match = Strings::match($path, '#([^a-zA-Z0-9\-_\/{}]+)#');
 
 				if ($match !== null) {
 					throw (new InvalidSchemaException(
@@ -112,11 +112,11 @@ class PathValidation implements IValidation
 				// -> 0-9
 				// -> -_
 				// @regex https://regex101.com/r/APckUJ/3
-				$matches = Regex::matchAll($path, '#\{(.+)\}#U');
+				$matches = Strings::matchAll($path, '#\{(.+)\}#U');
 
-				if ($matches !== null) {
+				if ($matches !== []) {
 					foreach ($matches as $item) {
-						$match = Regex::match($item[1], '#.*([^a-zA-Z0-9\-_]+).*#');
+						$match = Strings::match($item[1], '#.*([^a-zA-Z0-9\-_]+).*#');
 
 						if ($match !== null) {
 							throw (new InvalidSchemaException(

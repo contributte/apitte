@@ -10,7 +10,3 @@ parameters:
 		- .docs
 
 	reportMaybesInPropertyPhpDocTypes: false
-
-	ignoreErrors:
-		# This should not happen because null is returned on error
-		- '#Method Apitte\\Core\\Utils\\Helpers::slashless\(\) should return string but returns string\|null\.#'

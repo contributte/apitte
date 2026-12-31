@@ -22,3 +22,10 @@ Toolkit::test(function (): void {
 Toolkit::test(function (): void {
 	Assert::equal('barfoo', Regex::replaceCallback('foo', '#(foo)#', fn ($matches) => 'bar' . $matches[1]));
 });
+
+// Regex::matchAll
+Toolkit::test(function (): void {
+	Assert::same([['1'], ['23']], Regex::matchAll('1, 23', '#\d+#'));
+	Assert::same([['1', '23']], Regex::matchAll('1, 23', '#\d+#', PREG_PATTERN_ORDER));
+	Assert::same([], Regex::matchAll('foo', '#\d+#'));
+});

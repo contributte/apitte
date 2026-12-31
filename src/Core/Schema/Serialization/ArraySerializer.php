@@ -9,7 +9,7 @@ use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\Hierarchy\HierarchyBuilder;
 use Apitte\Core\Schema\SchemaBuilder;
 use Apitte\Core\Utils\Helpers;
-use Apitte\Core\Utils\Regex;
+use Nette\Utils\Strings;
 
 class ArraySerializer implements ISerializer
 {
@@ -121,7 +121,7 @@ class ArraySerializer implements ISerializer
 
 		// Collect variable parameters from URL
 		// @phpcs:ignore SlevomatCodingStandard.PHP.DisallowReference.DisallowedInheritingVariableByReference
-		$pattern = Regex::replaceCallback($mask, '#{([a-zA-Z0-9\-_]+)}#U', static function ($matches) use (&$endpoint, &$maskParameters): string {
+		$pattern = Strings::replace($mask, '#{([a-zA-Z0-9\-_]+)}#U', static function ($matches) use (&$endpoint, &$maskParameters): string {
 			[, $variableName] = $matches;
 
 			// Duplication check

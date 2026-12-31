@@ -10,8 +10,12 @@ use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Core\Http\RequestAttributes;
+use Apitte\Core\Mapping\Response\BasicEntity;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointHandler;
+use Apitte\Negotiation\Http\ArrayEntity;
+use Apitte\Negotiation\Http\MappingEntity;
+use Apitte\Negotiation\Http\ScalarEntity;
 use Contributte\Psr7\Psr7ResponseFactory;
 use Contributte\Psr7\Psr7ServerRequestFactory;
 use Contributte\Tester\Toolkit;
@@ -22,6 +26,7 @@ use Tests\Fixtures\Decorator\RethrowErrorDecorator;
 use Tests\Fixtures\Handler\ErroneousHandler;
 use Tests\Fixtures\Handler\FakeNullHandler;
 use Tests\Fixtures\Handler\FakeResponseHandler;
+use Tests\Fixtures\Handler\ReturnValueHandler;
 use Tests\Fixtures\Router\FakeRouter;
 
 //TODO - EarlyReturnResponseException
@@ -50,6 +55,49 @@ Toolkit::test(function (): void {
 	$dispatcher = new DecoratedDispatcher(new FakeRouter(true), new FakeResponseHandler(), new DecoratorManager());
 	$response = $dispatcher->dispatch($request, $response);
 	Assert::same($response->getAttribute(RequestAttributes::ATTR_ENDPOINT), $endpoint);
+});
+
+// Match request, use handler, wrap PSR-7 response
+Toolkit::test(function (): void {
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+	$psrResponse = Psr7ResponseFactory::fromGlobal()->withStatus(201);
+
+	$dispatcher = new DecoratedDispatcher(new FakeRouter(true), new ReturnValueHandler($psrResponse), new DecoratorManager());
+	$result = $dispatcher->dispatch($request, $response);
+
+	Assert::type(ApiResponse::class, $result);
+	Assert::same($psrResponse, $result->getOriginalResponse());
+});
+
+// Match request, use handler, convert result to entity
+Toolkit::test(function (): void {
+	$responseEntity = new class extends BasicEntity {
+
+		public string $foo = 'bar';
+
+	};
+
+	$results = [
+		[['foo' => 'bar'], ArrayEntity::class, ['foo' => 'bar']],
+		[[], ArrayEntity::class, []],
+		['foo', ScalarEntity::class, 'foo'],
+		['', ScalarEntity::class, ''],
+		[0, ScalarEntity::class, 0],
+		[false, ScalarEntity::class, false],
+		[$responseEntity, MappingEntity::class, ['foo' => 'bar']],
+	];
+
+	foreach ($results as [$result, $entityClass, $data]) {
+		$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+		$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+
+		$dispatcher = new DecoratedDispatcher(new FakeRouter(true), new ReturnValueHandler($result), new DecoratorManager());
+		$entity = $dispatcher->dispatch($request, $response)->getEntity();
+
+		Assert::type($entityClass, $entity);
+		Assert::same($data, $entity->getData());
+	}
 });
 
 // Match request, use invalid handler, throw exception

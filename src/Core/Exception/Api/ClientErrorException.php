@@ -16,11 +16,26 @@ class ClientErrorException extends ApiException
 
 	public function __construct(string $message = '', int $code = 400, ?Throwable $previous = null, mixed $context = null)
 	{
+		self::validateCode($code);
+
+		parent::__construct($message !== '' ? $message : static::$defaultMessage, $code, $previous, $context);
+	}
+
+	/**
+	 * @return static
+	 */
+	public function withCode(int $code): static
+	{
+		self::validateCode($code);
+
+		return parent::withCode($code);
+	}
+
+	private static function validateCode(int $code): void
+	{
 		if ($code < 400 || $code > 499) {
 			throw new InvalidArgumentException(sprintf('%s code could be only in range from 400 to 499', static::class));
 		}
-
-		parent::__construct($message !== '' ? $message : static::$defaultMessage, $code, $previous, $context);
 	}
 
 }

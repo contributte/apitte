@@ -16,7 +16,7 @@ class FileResponseAdjuster
 		bool $forceDownload = true
 	): ApiResponse
 	{
-		return $response
+		$response = $response
 			->withHeader('Content-Type', $contentType)
 			->withHeader('Content-Description', 'File Transfer')
 			->withHeader('Content-Transfer-Encoding', 'binary')
@@ -29,8 +29,14 @@ class FileResponseAdjuster
 			->withHeader('Expires', '0')
 			->withHeader('Cache-Control', 'must-revalidate, post-check=0, pre-check=0')
 			->withHeader('Pragma', 'public')
-			->withHeader('Content-Length', (string) $stream->getSize())
 			->withBody($stream);
+
+		// Size of some streams (e.g. generated content) is unknown, an empty Content-Length header is invalid
+		$size = $stream->getSize();
+
+		return $size !== null
+			? $response->withHeader('Content-Length', (string) $size)
+			: $response->withoutHeader('Content-Length');
 	}
 
 	/**

@@ -4,6 +4,7 @@ use Apitte\Core\Dispatcher\DispatchError;
 use Apitte\Core\ErrorHandler\SimpleErrorHandler;
 use Apitte\Core\Exception\Api\ClientErrorException;
 use Apitte\Core\Exception\Api\ServerErrorException;
+use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Exception\Runtime\SnapshotException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
@@ -95,4 +96,21 @@ Toolkit::test(function (): void {
 			$request
 		));
 	}, ClientErrorException::class, 'test');
+});
+
+// Error conversion - api exception with code, which is not an error status code
+Toolkit::test(function (): void {
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	$handler = new SimpleErrorHandler();
+
+	foreach ([0, 200, 302, 600] as $code) {
+		$exception = new class ('test', $code) extends ApiException {
+
+		};
+
+		$response = $handler->handle(new DispatchError($exception, $request));
+
+		Assert::same(500, $response->getStatusCode());
+		Assert::same(500, $response->getJsonBody()['code']);
+	}
 });

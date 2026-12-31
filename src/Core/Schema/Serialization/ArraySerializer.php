@@ -153,6 +153,13 @@ class ArraySerializer implements ISerializer
 			throw new InvalidStateException(sprintf('#[RequestParameter(name="%s", in=path)] is not defined in mask (#[Path] annotations)', $parameter->getName()));
 		}
 
+		// Parameter with the same name as a mask variable would replace the path parameter
+		foreach ($notPathParameters as $parameter) {
+			if (isset($maskParameters[$parameter->getName()])) {
+				throw new InvalidStateException(sprintf('#[RequestParameter(name="%s", in=%s)] has the same name as parameter in mask "%s", names of parameters must be unique', $parameter->getName(), $parameter->getIn(), $endpoint['mask']));
+			}
+		}
+
 		// Fulfill endpoint parameters (in path)
 		foreach ($maskParameters as $maskParameter) {
 			$maskParameter['in'] = EndpointParameter::IN_PATH;

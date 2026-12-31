@@ -49,7 +49,7 @@ class JsonUnifyTransformer extends AbstractTransformer
 
 		if ($exception instanceof ClientErrorException) {
 			$entityData['data'] = [
-				'code' => $exception->getCode(),
+				'code' => $exception->getStatusCode(),
 				'error' => $exception->getMessage(),
 			];
 
@@ -63,7 +63,7 @@ class JsonUnifyTransformer extends AbstractTransformer
 		}
 
 		return $response
-			->withStatus($exception->getCode())
+			->withStatus($exception->getStatusCode())
 			->withAttribute(ResponseAttributes::ATTR_ENTITY, ArrayEntity::from($entityData));
 	}
 

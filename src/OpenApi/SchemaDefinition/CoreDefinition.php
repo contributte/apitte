@@ -11,6 +11,7 @@ use Apitte\OpenApi\SchemaDefinition\Entity\IEntityAdapter;
 use Apitte\OpenApi\SchemaType\BaseSchemaType;
 use Apitte\OpenApi\SchemaType\ISchemaType;
 use Contributte\OpenApi\Utils\Helpers;
+use Override;
 
 class CoreDefinition implements IVersionAwareDefinition
 {
@@ -28,6 +29,7 @@ class CoreDefinition implements IVersionAwareDefinition
 		$this->schemaType = $schemaType ?? new BaseSchemaType();
 	}
 
+	#[Override]
 	public function setVersion(string $version): void
 	{
 		$this->version = $version;
@@ -36,6 +38,7 @@ class CoreDefinition implements IVersionAwareDefinition
 	/**
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function load(): array
 	{
 		$data = ['paths' => []];

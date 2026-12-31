@@ -9,6 +9,7 @@ use Nette\DI\CompilerExtension;
 use Nette\PhpGenerator\ClassType;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
+use Override;
 
 /**
  * @property-read ApiConfig $config
@@ -17,18 +18,19 @@ use Nette\Schema\Schema;
 class ApiExtension extends CompilerExtension
 {
 
-	public const CORE_DECORATOR_TAG = 'apitte.core.decorator';
-	public const NEGOTIATION_TRANSFORMER_TAG = 'apitte.negotiator.transformer';
-	public const NEGOTIATION_NEGOTIATOR_TAG = 'apitte.negotiation.negotiator';
-	public const NEGOTIATION_RESOLVER_TAG = 'apitte.negotiation.resolver';
+	public const string CORE_DECORATOR_TAG = 'apitte.core.decorator';
+	public const string NEGOTIATION_TRANSFORMER_TAG = 'apitte.negotiator.transformer';
+	public const string NEGOTIATION_NEGOTIATOR_TAG = 'apitte.negotiation.negotiator';
+	public const string NEGOTIATION_RESOLVER_TAG = 'apitte.negotiation.resolver';
 
-	private PluginManager $pm;
+	private readonly PluginManager $pm;
 
 	public function __construct()
 	{
 		$this->pm = new PluginManager($this);
 	}
 
+	#[Override]
 	public function getConfigSchema(): Schema
 	{
 		$parameters = $this->getContainerBuilder()->parameters;
@@ -38,6 +40,7 @@ class ApiExtension extends CompilerExtension
 		]);
 	}
 
+	#[Override]
 	public function loadConfiguration(): void
 	{
 		$config = $this->config;
@@ -49,12 +52,14 @@ class ApiExtension extends CompilerExtension
 		$this->pm->loadConfigurations();
 	}
 
+	#[Override]
 	public function beforeCompile(): void
 	{
 		// Decorate services from all plugins
 		$this->pm->beforeCompiles();
 	}
 
+	#[Override]
 	public function afterCompile(ClassType $class): void
 	{
 		// Decorate services from all plugins

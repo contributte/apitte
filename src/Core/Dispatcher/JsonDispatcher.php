@@ -6,11 +6,13 @@ use Apitte\Core\Exception\Logical\InvalidStateException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Nette\Utils\Json;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 
 class JsonDispatcher extends CoreDispatcher
 {
 
+	#[Override]
 	public function fallback(ApiRequest $request, ApiResponse $response): ApiResponse
 	{
 		$response = $response->withStatus(404)
@@ -20,6 +22,7 @@ class JsonDispatcher extends CoreDispatcher
 		return $response;
 	}
 
+	#[Override]
 	protected function handle(ApiRequest $request, ApiResponse $response): ApiResponse
 	{
 		$result = $this->handler->handle($request, $response);

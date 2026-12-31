@@ -2,6 +2,7 @@
 
 namespace Apitte\OpenApi\SchemaDefinition\Entity\Constraint;
 
+use Override;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -13,14 +14,14 @@ use Symfony\Component\Validator\Constraints as Assert;
 class FormatDescriber implements IConstraintDescriber
 {
 
-	private const ULID_PATTERN = '^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$';
+	private const string ULID_PATTERN = '^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$';
 
-	private const MAC_ADDRESS_PATTERN = '^(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}$';
+	private const string MAC_ADDRESS_PATTERN = '^(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}$';
 
-	private const WEEK_PATTERN = '^\d{4}-W\d{2}$';
+	private const string WEEK_PATTERN = '^\d{4}-W\d{2}$';
 
 	// The value is uppercased before it is validated
-	private const ISIN_PATTERN = '^[A-Za-z]{2}[A-Za-z0-9]{9}[0-9]$';
+	private const string ISIN_PATTERN = '^[A-Za-z]{2}[A-Za-z0-9]{9}[0-9]$';
 
 	public function __construct(
 		private readonly PatternConverter $patternConverter = new PatternConverter(),
@@ -32,6 +33,7 @@ class FormatDescriber implements IConstraintDescriber
 	 * @param mixed[] $schema
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function describe(array $schema, Constraint $constraint): array
 	{
 		return match (true) {

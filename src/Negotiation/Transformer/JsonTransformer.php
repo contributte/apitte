@@ -7,6 +7,7 @@ use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use GuzzleHttp\Psr7\Utils;
 use Nette\Utils\Json;
+use Override;
 
 class JsonTransformer extends AbstractTransformer
 {
@@ -16,6 +17,7 @@ class JsonTransformer extends AbstractTransformer
 	 *
 	 * @param mixed[] $context
 	 */
+	#[Override]
 	public function transform(ApiRequest $request, ApiResponse $response, array $context = []): ApiResponse
 	{
 		if (isset($context['exception'])) {

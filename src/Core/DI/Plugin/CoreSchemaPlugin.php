@@ -19,6 +19,7 @@ use Nette\DI\Definitions\ServiceDefinition;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
 use Nette\Utils\Arrays;
+use Override;
 
 /**
  * @extends Plugin<CoreSchemaConfig>
@@ -29,6 +30,7 @@ class CoreSchemaPlugin extends Plugin
 	/** @var IDecorator[] */
 	public static array $decorators = [];
 
+	#[Override]
 	public static function getName(): string
 	{
 		return 'schema';
@@ -37,6 +39,7 @@ class CoreSchemaPlugin extends Plugin
 	/**
 	 * Decorate services
 	 */
+	#[Override]
 	public function beforePluginCompile(): void
 	{
 		// Receive container builder
@@ -51,6 +54,7 @@ class CoreSchemaPlugin extends Plugin
 		$schemaDefinition->setFactory('@' . $this->extensionPrefix('core.schema.hydrator') . '::hydrate', [$this->compileSchema()]);
 	}
 
+	#[Override]
 	protected function getConfigSchema(): Schema
 	{
 		return Expect::from(new CoreSchemaConfig(), [

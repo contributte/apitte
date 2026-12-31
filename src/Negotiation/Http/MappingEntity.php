@@ -3,6 +3,7 @@
 namespace Apitte\Negotiation\Http;
 
 use Apitte\Core\Mapping\Response\IResponseEntity;
+use Override;
 
 /**
  * @phpstan-consistent-constructor
@@ -28,6 +29,7 @@ class MappingEntity extends AbstractEntity
 	/**
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function getData(): array
 	{
 		return $this->entity->toResponse();

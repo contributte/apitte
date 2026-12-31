@@ -2,6 +2,7 @@
 
 namespace Apitte\Core\Exception\Api;
 
+use Override;
 use Throwable;
 
 class MessageException extends ClientErrorException
@@ -16,6 +17,7 @@ class MessageException extends ClientErrorException
 	 * @param string|string[] $message
 	 * @return static
 	 */
+	#[Override]
 	public function withMessage(string|array $message): static
 	{
 		parent::withMessage($message);

@@ -11,10 +11,12 @@ use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\EndpointRequestBody;
 use Apitte\Core\Schema\EndpointResponse;
 use Apitte\Core\Schema\Schema;
+use Override;
 
 class ArrayHydrator implements IHydrator
 {
 
+	#[Override]
 	public function hydrate(mixed $data): Schema
 	{
 		if (!is_array($data)) {

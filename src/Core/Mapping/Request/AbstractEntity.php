@@ -4,6 +4,7 @@ namespace Apitte\Core\Mapping\Request;
 
 use ArrayIterator;
 use IteratorAggregate;
+use Override;
 
 /**
  * @template TKey of string|int
@@ -21,6 +22,7 @@ abstract class AbstractEntity implements IRequestEntity, IteratorAggregate
 	/**
 	 * @return ArrayIterator<TKey, TValue>
 	 */
+	#[Override]
 	public function getIterator(): ArrayIterator
 	{
 		return new ArrayIterator($this->toArray());

@@ -8,6 +8,7 @@ use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Negotiation\ContentNegotiation;
+use Override;
 
 class ResponseEntityDecorator implements IResponseDecorator, IErrorDecorator
 {
@@ -18,11 +19,13 @@ class ResponseEntityDecorator implements IResponseDecorator, IErrorDecorator
 	{
 	}
 
+	#[Override]
 	public function decorateError(ApiRequest $request, ApiResponse $response, ApiException $error): ApiResponse
 	{
 		return $this->negotiation->negotiate($request, $response, ['exception' => $error]);
 	}
 
+	#[Override]
 	public function decorateResponse(ApiRequest $request, ApiResponse $response): ApiResponse
 	{
 		// Cannot negotiate response without entity

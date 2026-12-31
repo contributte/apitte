@@ -9,7 +9,7 @@ use Nette\PhpGenerator\ClassType;
 class PluginManager
 {
 
-	private PluginCompiler $compiler;
+	private readonly PluginCompiler $compiler;
 
 	/** @var array<string, array{inst: Plugin, config: mixed[]}> */
 	private array $plugins = [];

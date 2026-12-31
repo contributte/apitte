@@ -10,19 +10,21 @@ use Apitte\Core\Http\ResponseAttributes;
 use Apitte\Negotiation\Http\ArrayEntity;
 use GuzzleHttp\Psr7\Utils;
 use Nette\Utils\Json;
+use Override;
 
 class JsonUnifyTransformer extends AbstractTransformer
 {
 
 	// Statuses
-	public const STATUS_SUCCESS = 'success';
-	public const STATUS_ERROR = 'error';
+	public const string STATUS_SUCCESS = 'success';
+	public const string STATUS_ERROR = 'error';
 
 	/**
 	 * Encode given data for response
 	 *
 	 * @param mixed[] $context
 	 */
+	#[Override]
 	public function transform(ApiRequest $request, ApiResponse $response, array $context = []): ApiResponse
 	{
 		$response = isset($context['exception']) ? $this->transformException($context['exception'], $request, $response) : $this->transformResponse($request, $response);

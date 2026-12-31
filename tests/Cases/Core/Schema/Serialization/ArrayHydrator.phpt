@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../../../bootstrap.php';
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\Serialization\ArrayHydrator;
+use Contributte\Psr7\Psr7Response;
 use Contributte\Tester\Toolkit;
 use Tester\Assert;
 
@@ -33,7 +34,7 @@ Toolkit::test(function (): void {
 			'handler' => [
 				'class' => 'c1-class',
 				'method' => 'm3',
-				'arguments' => ['m3-a1' => 'Contributte\\Psr7\\Psr7Response'],
+				'arguments' => ['m3-a1' => Psr7Response::class],
 			],
 			'id' => 'c1-group-id.c1-id.m3-id',
 			'tags' => ['c1-t1' => 'c1-t1-value', 'm3-t1' => null, 'm3-t2' => 'm3-t2-value'],

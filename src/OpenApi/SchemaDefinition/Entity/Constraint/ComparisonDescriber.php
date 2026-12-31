@@ -3,6 +3,7 @@
 namespace Apitte\OpenApi\SchemaDefinition\Entity\Constraint;
 
 use Apitte\OpenApi\SchemaDefinition\BaseDefinition;
+use Override;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -22,6 +23,7 @@ class ComparisonDescriber implements IConstraintDescriber
 	 * @param mixed[] $schema
 	 * @return mixed[]
 	 */
+	#[Override]
 	public function describe(array $schema, Constraint $constraint): array
 	{
 		return match (true) {

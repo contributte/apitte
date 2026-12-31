@@ -16,7 +16,7 @@ class PatternConverter
 	/**
 	 * Unicode general categories supported by both PCRE and ECMA-262
 	 */
-	private const GENERAL_CATEGORIES = [
+	private const array GENERAL_CATEGORIES = [
 		'C',
 	'Cc',
 	'Cf',

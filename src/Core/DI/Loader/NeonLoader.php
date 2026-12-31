@@ -7,6 +7,7 @@ use Apitte\Core\Schema\Builder\Controller\Method;
 use Apitte\Core\Schema\EndpointParameter;
 use Apitte\Core\Schema\EndpointRequestBody;
 use Apitte\Core\Schema\SchemaBuilder;
+use Override;
 
 class NeonLoader implements ILoader
 {
@@ -20,6 +21,7 @@ class NeonLoader implements ILoader
 	{
 	}
 
+	#[Override]
 	public function load(SchemaBuilder $builder): SchemaBuilder
 	{
 		foreach ($this->schema as $class => $settings) {

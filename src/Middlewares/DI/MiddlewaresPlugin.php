@@ -9,6 +9,7 @@ use Contributte\Middlewares\DI\MiddlewaresExtension;
 use Contributte\Middlewares\TracyMiddleware;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
+use Override;
 
 /**
  * @extends Plugin<MiddlewaresConfig>
@@ -16,6 +17,7 @@ use Nette\Schema\Schema;
 class MiddlewaresPlugin extends Plugin
 {
 
+	#[Override]
 	public static function getName(): string
 	{
 		return 'middlewares';
@@ -24,6 +26,7 @@ class MiddlewaresPlugin extends Plugin
 	/**
 	 * Register services (middlewares wrappers)
 	 */
+	#[Override]
 	public function loadPluginConfiguration(): void
 	{
 		$builder = $this->getContainerBuilder();
@@ -47,6 +50,7 @@ class MiddlewaresPlugin extends Plugin
 			->addTag(MiddlewaresExtension::MIDDLEWARE_TAG, ['priority' => 500]);
 	}
 
+	#[Override]
 	protected function getConfigSchema(): Schema
 	{
 		return Expect::from(new MiddlewaresConfig());

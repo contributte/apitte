@@ -4,10 +4,12 @@ namespace Apitte\Core\Schema\Validation;
 
 use Apitte\Core\Exception\Logical\InvalidSchemaException;
 use Apitte\Core\Schema\SchemaBuilder;
+use Override;
 
 class RequestBodyValidation implements IValidation
 {
 
+	#[Override]
 	public function validate(SchemaBuilder $builder): void
 	{
 		$this->validateEntityClassname($builder);

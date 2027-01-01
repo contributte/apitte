@@ -88,13 +88,8 @@ class EntityAdapter implements IEntityAdapter
 				$resolvedTypes[] = $this->getMetadata($subType, $version);
 			}
 
-			if ($usesUnionType && $usesIntersectionType) {
-				$schemaCombination = 'anyOf';
-			} elseif ($usesUnionType) {
-				$schemaCombination = 'oneOf';
-			} else {
-				$schemaCombination = 'allOf';
-			}
+			// Types of unions may overlap (e.g. int|float or a backed enum and string), so "oneOf" would reject valid values
+			$schemaCombination = $usesUnionType ? 'anyOf' : 'allOf';
 
 			$metadata = [$schemaCombination => $resolvedTypes];
 

@@ -232,7 +232,7 @@ final class CoreDefinitionTest extends TestCase
 		$data = $definition->load();
 		$properties = $data['paths']['/nullable']['get']['responses'][200]['content']['application/json']['schema']['properties'];
 		Assert::false(isset($properties['nullableUnion']['nullable']));
-		Assert::same(['type' => 'null'], end($properties['nullableUnion']['oneOf']));
+		Assert::same(['type' => 'null'], end($properties['nullableUnion']['anyOf']));
 	}
 
 }

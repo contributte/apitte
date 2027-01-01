@@ -95,11 +95,19 @@ class ConstraintSchemaMapper
 	 */
 	private function applyConstraints(array $schema, array $constraints): array
 	{
+		// Lengths are described first, patterns depend on whether the empty string is allowed
+		usort($constraints, fn (Constraint $a, Constraint $b): int => $this->limitsLength($b) <=> $this->limitsLength($a));
+
 		foreach ($constraints as $constraint) {
 			$schema = $this->applyConstraint($schema, $constraint);
 		}
 
 		return $schema;
+	}
+
+	private function limitsLength(Constraint $constraint): bool
+	{
+		return $constraint instanceof Assert\NotBlank || $constraint instanceof Assert\Length;
 	}
 
 	/**
@@ -199,7 +207,7 @@ class ConstraintSchemaMapper
 			$alternatives[] = $alternative;
 		}
 
-		return $alternatives !== [] ? [...$schema, 'anyOf' => $alternatives] : $schema;
+		return $alternatives !== [] ? Schema::withAnyOf($schema, $alternatives) : $schema;
 	}
 
 	/**

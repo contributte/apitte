@@ -8,7 +8,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Describes formats and patterns of strings
  *
- * Formats of normalized values (e.g. trimmed) cannot be described.
+ * Formats of normalized values (e.g. trimmed) cannot be described. Validators skip empty strings, patterns allow them
+ * unless the constraints reject them (e.g. NotBlank), formats are only annotations by default.
  */
 class FormatDescriber implements IConstraintDescriber
 {
@@ -49,15 +50,15 @@ class FormatDescriber implements IConstraintDescriber
 			// Formats are available since symfony/validator 7.2, older versions accept only the base 32 format
 			// @phpstan-ignore function.alreadyNarrowedType
 			$constraint instanceof Assert\Ulid => !property_exists($constraint, 'format') || $constraint->format === 'base32'
-				? [...$schema, 'pattern' => self::ULID_PATTERN]
+				? Schema::withPattern($schema, self::ULID_PATTERN)
 				: $schema,
 			$constraint instanceof Assert\MacAddress => $constraint->normalizer === null
-				? [...$schema, 'pattern' => self::MAC_ADDRESS_PATTERN]
+				? Schema::withPattern($schema, self::MAC_ADDRESS_PATTERN)
 				: $schema,
-			$constraint instanceof Assert\Week => [...$schema, 'pattern' => self::WEEK_PATTERN],
-			$constraint instanceof Assert\Isin => [...$schema, 'pattern' => self::ISIN_PATTERN],
-			$constraint instanceof Assert\Country => [...$schema, 'pattern' => $constraint->alpha3 ? '^[A-Z]{3}$' : '^[A-Z]{2}$'],
-			$constraint instanceof Assert\Currency => [...$schema, 'pattern' => '^[A-Z]{3}$'],
+			$constraint instanceof Assert\Week => Schema::withPattern($schema, self::WEEK_PATTERN),
+			$constraint instanceof Assert\Isin => Schema::withPattern($schema, self::ISIN_PATTERN),
+			$constraint instanceof Assert\Country => Schema::withPattern($schema, $constraint->alpha3 ? '^[A-Z]{3}$' : '^[A-Z]{2}$'),
+			$constraint instanceof Assert\Currency => Schema::withPattern($schema, '^[A-Z]{3}$'),
 			default => $schema,
 		};
 	}
@@ -74,7 +75,9 @@ class FormatDescriber implements IConstraintDescriber
 
 		$pattern = $this->patternConverter->convert($constraint->pattern);
 
-		return $pattern !== null ? [...$schema, 'pattern' => $pattern] : $schema;
+		return $pattern !== null
+			? Schema::withPattern($schema, $pattern, preg_match($constraint->pattern, '') === 1)
+			: $schema;
 	}
 
 	/**
@@ -87,7 +90,7 @@ class FormatDescriber implements IConstraintDescriber
 			$constraint->normalizer !== null => $schema,
 			str_starts_with($constraint->version, Assert\Ip::V4) => [...$schema, 'format' => 'ipv4'],
 			str_starts_with($constraint->version, Assert\Ip::V6) => [...$schema, 'format' => 'ipv6'],
-			default => [...$schema, 'anyOf' => [['format' => 'ipv4'], ['format' => 'ipv6']]],
+			default => Schema::withAnyOf($schema, [['format' => 'ipv4'], ['format' => 'ipv6']]),
 		};
 	}
 

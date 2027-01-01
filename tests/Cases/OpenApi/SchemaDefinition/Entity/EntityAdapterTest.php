@@ -58,7 +58,7 @@ final class EntityAdapterTest extends TestCase
 								],
 							],
 							'unionProperties' => [
-								'oneOf' => [
+								'anyOf' => [
 									['type' => 'array', 'items' => ['type' => 'string']],
 									['type' => 'array', 'items' => ['type' => 'integer']],
 								],
@@ -89,7 +89,7 @@ final class EntityAdapterTest extends TestCase
 		$adapter = new EntityAdapter();
 
 		Assert::same(
-			['oneOf' => [['type' => 'integer'], ['type' => 'number'], ['type' => 'boolean']]],
+			['anyOf' => [['type' => 'integer'], ['type' => 'number'], ['type' => 'boolean']]],
 			$adapter->getMetadata('integer|double|boolean')
 		);
 	}
@@ -99,7 +99,7 @@ final class EntityAdapterTest extends TestCase
 		$adapter = new EntityAdapter();
 
 		Assert::same(
-			['oneOf' => [['type' => 'boolean'], ['type' => 'number']]],
+			['anyOf' => [['type' => 'boolean'], ['type' => 'number']]],
 			$adapter->getMetadata('bool|boolean|true|false|double|float|numeric')
 		);
 
@@ -182,7 +182,7 @@ final class EntityAdapterTest extends TestCase
 		$adapter = new EntityAdapter();
 
 		Assert::same(
-			['oneOf' => [['type' => 'boolean'], ['type' => 'string']]],
+			['anyOf' => [['type' => 'boolean'], ['type' => 'string']]],
 			$adapter->getMetadata('bOOl|STRing')
 		);
 	}
@@ -244,6 +244,15 @@ final class EntityAdapterTest extends TestCase
 		);
 	}
 
+	public function testOverlappingUnion(): void
+	{
+		// Value of the enum is a string too, "oneOf" would reject it
+		Assert::same(
+			['anyOf' => [['type' => 'string', 'enum' => ['foo', 'bar']], ['type' => 'string']]],
+			(new EntityAdapter())->getMetadata(StringBackedEnum::class . '|string'),
+		);
+	}
+
 	public function testNativeUnionEntity(): void
 	{
 		$adapter = new EntityAdapter();
@@ -253,26 +262,26 @@ final class EntityAdapterTest extends TestCase
 				'type' => 'object',
 				'properties' => [
 					'stringOrInt' => [
-						'oneOf' => [
+						'anyOf' => [
 							['type' => 'string'],
 							['type' => 'integer'],
 						],
 					],
 					'nullableBool' => ['nullable' => true, 'type' => 'boolean'],
 					'dateOrInt' => [
-						'oneOf' => [
+						'anyOf' => [
 							['type' => 'string', 'format' => 'date-time'],
 							['type' => 'integer'],
 						],
 					],
 					'arrayOrInt' => [
-						'oneOf' => [
+						'anyOf' => [
 							['type' => 'array'],
 							['type' => 'integer'],
 						],
 					],
 					'strings' => [
-						'oneOf' => [
+						'anyOf' => [
 							['type' => 'array', 'items' => ['type' => 'string']],
 							['type' => 'string'],
 						],
@@ -376,7 +385,7 @@ final class EntityAdapterTest extends TestCase
 		);
 
 		Assert::same(
-			['oneOf' => [['type' => 'integer'], ['type' => 'number']]],
+			['anyOf' => [['type' => 'integer'], ['type' => 'number']]],
 			$adapter->getMetadata('int|float', '3.1.1')
 		);
 
@@ -396,7 +405,7 @@ final class EntityAdapterTest extends TestCase
 				'properties' => [
 					'nullableUnion' => [
 						'nullable' => true,
-						'oneOf' => [
+						'anyOf' => [
 							['type' => 'array', 'items' => ['type' => 'string']],
 							['type' => 'array', 'items' => ['type' => 'integer']],
 						],
@@ -423,7 +432,7 @@ final class EntityAdapterTest extends TestCase
 				'type' => 'object',
 				'properties' => [
 					'nullableUnion' => [
-						'oneOf' => [
+						'anyOf' => [
 							['type' => 'array', 'items' => ['type' => 'string']],
 							['type' => 'array', 'items' => ['type' => 'integer']],
 							['type' => 'null'],
@@ -486,7 +495,7 @@ final class EntityAdapterTest extends TestCase
 				'properties' => [
 					'name' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 255],
 					'password' => ['type' => 'string', 'minLength' => 8, 'maxLength' => 64],
-					'token' => ['type' => 'string', 'pattern' => '^[A-Za-z0-9_-]+\n?$'],
+					'token' => ['type' => 'string', 'pattern' => '^$|(?:^[A-Za-z0-9_-]+\n?$)'],
 					'email' => ['nullable' => true, 'type' => 'string'],
 					'url' => ['type' => 'string'],
 					'uuid' => ['type' => 'string', 'format' => 'uuid'],
@@ -541,8 +550,8 @@ final class EntityAdapterTest extends TestCase
 				'agreed' => ['type' => 'boolean', 'enum' => [true]],
 				'birthday' => ['type' => 'string', 'format' => 'date'],
 				'relativeUrl' => ['type' => 'string'],
-				'ulid' => ['type' => 'string', 'pattern' => '^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$'],
-				'week' => ['type' => 'string', 'pattern' => '^\\d{4}-W\\d{2}$'],
+				'ulid' => ['type' => 'string', 'pattern' => '^$|(?:^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$)'],
+				'week' => ['type' => 'string', 'pattern' => '^$|(?:^\\d{4}-W\\d{2}$)'],
 				'permissions' => [
 					'type' => 'array',
 					'items' => ['type' => 'string', 'enum' => ['read', 'write']],
@@ -596,7 +605,7 @@ final class EntityAdapterTest extends TestCase
 		Assert::same($constrained, $cascaded['address']);
 		Assert::same($unconstrained, $cascaded['excluded']);
 		Assert::same($unconstrained, $cascaded['untyped']);
-		Assert::same(['oneOf' => [$unconstrained, ['type' => 'string']]], $cascaded['union']);
+		Assert::same(['anyOf' => [$unconstrained, ['type' => 'string']]], $cascaded['union']);
 	}
 
 	public function testNullableEnumIn31(): void

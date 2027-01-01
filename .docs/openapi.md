@@ -35,7 +35,7 @@ JSON Schema 2020-12:
 | `?string` | `{nullable: true, type: string}` | `{type: [string, null]}` |
 | `?Foo` | `{nullable: true, type: object, properties: …}` | `{type: [object, null], properties: …}` |
 | `string[]\|null` | `{nullable: true, type: array, items: …}` | `{type: [array, null], items: …}` |
-| `int\|float\|null` | `{nullable: true, oneOf: […]}` | `{oneOf: […, {type: null}]}` |
+| `int\|float\|null` | `{nullable: true, anyOf: […]}` | `{anyOf: […, {type: null}]}` |
 | `(A&B)\|null` | `{nullable: true, anyOf: […]}` | `{anyOf: […, {type: null}]}` |
 | `mixed` | `{nullable: true}` | `{type: [null, boolean, object, array, number, string]}` |
 
@@ -236,7 +236,7 @@ Entity is loaded by reflection, it loads all public properties using `EntityAdap
 
 - Property types are read from native types and `@var` phpdoc (including `Type[]` and `array<string, Type>`).
 - `DateTimeInterface` is described as `string` with `date-time` format.
-- Enums are described by their values (backed enums) or case names (pure enums).
+- Enums are described by their values (backed enums) or case names (pure enums, they have to be converted by your code, see [RequestBody](mapping.md#requestbody)).
 - If [contributte/validator](https://github.com/contributte/validator) (or plain [symfony/validator](https://symfony.com/doc/current/validation.html)) is installed, constraints of properties are described too:
 
 | Constraint | Schema |
@@ -254,7 +254,7 @@ Entity is loaded by reflection, it loads all public properties using `EntityAdap
 | `IsTrue`, `IsFalse` | `enum: [true]` / `enum: [false]` of booleans, `[1]` / `[0]` of integers, `['1']` / `['0']` of strings |
 | `IsNull` | `enum: [null]` |
 | `Type` | nullable `type` of otherwise untyped schemas (e.g. array items), `array` and `list` as array or object, `numeric` is not described |
-| `Choice` | `enum` (`items.enum`, `minItems` and `maxItems` for multiple choices; not with objects such as enum cases) |
+| `Choice` | `enum` (`items.enum`, `minItems` and `maxItems` for multiple choices; not with `callback` or objects such as enum cases) |
 | `Regex` | `pattern` converted to ECMA-262 (only a safe subset of PCRE, not with modifiers other than `u`, `D`, `U` and `S` or with `normalizer`) |
 | `Email`, `Uuid`, `Ip`, `Date` | `format` (not with `normalizer`, `Email` only in the `strict` mode, `Uuid` only if strict) |
 | `Ulid`, `MacAddress`, `Week`, `Isin`, `Country`, `Currency` | `pattern` (the format only, checksums and code lists are not described) |
@@ -265,6 +265,8 @@ Entity is loaded by reflection, it loads all public properties using `EntityAdap
 
 Comparisons with a `propertyPath` or with non-numeric values (e.g. dates) are not described, the stricter of several limits (including lengths and counts) is kept.
 Validators of most constraints skip `null`, so `enum` of nullable properties includes `null`.
+Validators of formats and patterns skip also an empty string, so `pattern` allows it unless it is rejected by other constraint (e.g. `NotBlank`).
+`format` does not allow it, JSON Schema validators reject the empty string only if they assert formats. Add `NotBlank` if the value is required.
 Constraints which cannot be expressed by a schema are skipped, so the schema never rejects a value accepted by the validator:
 `Callback`, `Expression`, `ExpressionSyntax`, `When`, `NotCompromisedPassword`, `PasswordStrength`, `NoSuspiciousCharacters`,
 `Charset`, `WordCount`, `Json`, `Yaml`, `Luhn`, `Iban`, `Bic`, `Isbn`, `Issn`, `CardScheme`, `CssColor`, `Cidr`, `Language`, `Locale`,

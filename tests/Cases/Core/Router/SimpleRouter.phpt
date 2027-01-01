@@ -244,9 +244,25 @@ Toolkit::test(function (): void {
 	$schema = new Schema();
 	$schema->addEndpoint($endpoint);
 
-	foreach ([['%25', '%'], ['a%252Fb', 'a%2Fb'], ['a%0Ab', "a\nb"], ['%FF', "\xFF"]] as [$encoded, $decoded]) {
+	foreach ([['%25', '%'], ['a%252Fb', 'a%2Fb'], ['a%0Ab', "a\nb"]] as [$encoded, $decoded]) {
 		$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('http://example.com/names/' . $encoded));
 		Assert::same($decoded, (new SimpleRouter($schema))->match($request)?->getAttribute(RequestAttributes::ATTR_PARAMETERS)['name']);
+	}
+});
+
+// Path parameter which is not valid UTF-8 after decoding is not matched
+Toolkit::test(function (): void {
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->addMethod('GET');
+	$endpoint->setAttribute('pattern', '/names/(?P<name>[^/]+)');
+	$endpoint->addParameter(new EndpointParameter('name'));
+
+	$schema = new Schema();
+	$schema->addEndpoint($endpoint);
+
+	foreach (['%FF', 'a%C3', '%C3%28', '%ED%A0%80'] as $encoded) {
+		$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('http://example.com/names/' . $encoded));
+		Assert::null((new SimpleRouter($schema))->match($request), $encoded);
 	}
 });
 

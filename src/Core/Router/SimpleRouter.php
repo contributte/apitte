@@ -119,7 +119,14 @@ class SimpleRouter implements IRouter
 		foreach ($endpoint->getParametersByIn(EndpointParameter::IN_PATH) as $param) {
 			$name = $param->getName();
 			// Path is matched in encoded form, so encoded slash (%2F) does not split path segments
-			$parameters[$name] = rawurldecode($match[Helpers::patternGroupName($name)]);
+			$value = rawurldecode($match[Helpers::patternGroupName($name)]);
+
+			// Value which is not valid UTF-8 (e.g. %FF) cannot be processed further (e.g. encoded to JSON)
+			if (preg_match('##u', $value) !== 1) {
+				return null;
+			}
+
+			$parameters[$name] = $value;
 		}
 
 		// Fill query parameters with query params

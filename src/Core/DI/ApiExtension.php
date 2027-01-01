@@ -31,10 +31,10 @@ class ApiExtension extends CompilerExtension
 
 	public function getConfigSchema(): Schema
 	{
-		$parameters = $this->getContainerBuilder()->parameters;
+		$debugMode = $this->getContainerBuilder()->parameters['debugMode'] ?? false;
 
 		return Expect::from(new ApiConfig(), [
-			'debug' => Expect::bool($parameters['debugMode'] ?? false),
+			'debug' => Expect::bool(is_bool($debugMode) ? $debugMode : false), // value of a dynamic parameter is not known yet
 		]);
 	}
 

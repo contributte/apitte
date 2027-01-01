@@ -33,6 +33,13 @@ class EntityAdapter implements IEntityAdapter
 	private bool $describeConstraints = true;
 
 	/**
+	 * Classes, which properties are being resolved (recursive references are not supported)
+	 *
+	 * @var array<string, true>
+	 */
+	private array $resolving = [];
+
+	/**
 	 * @param list<string> $validationGroups Validation groups of constraints described in schemas (if symfony/validator is installed)
 	 */
 	public function __construct(
@@ -134,9 +141,26 @@ class EntityAdapter implements IEntityAdapter
 				];
 			}
 
+			// Recursive reference (e.g. nullable self-reference or reference through another class)
+			$key = strtolower(ltrim($type, '\\'));
+
+			if (isset($this->resolving[$key])) {
+				return [
+					'type' => 'object',
+				];
+			}
+
+			$this->resolving[$key] = true;
+
+			try {
+				$properties = $this->getProperties($type, $version);
+			} finally {
+				unset($this->resolving[$key]);
+			}
+
 			return [
 				'type' => 'object',
-				'properties' => $this->getProperties($type, $version),
+				'properties' => $properties,
 			];
 		}
 

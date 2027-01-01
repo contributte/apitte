@@ -7,6 +7,7 @@ use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Core\Http\ResponseAttributes;
+use Apitte\Core\Utils\Helpers;
 use Apitte\Negotiation\Http\ArrayEntity;
 use GuzzleHttp\Psr7\Utils;
 use Nette\Utils\Json;
@@ -33,7 +34,8 @@ class JsonUnifyTransformer extends AbstractTransformer
 		}
 
 		// Convert data to array to json
-		$content = Json::encode($this->getEntity($response)->getData());
+		$data = $this->getEntity($response)->getData();
+		$content = isset($context['exception']) ? Helpers::encodeError($data) : Json::encode($data);
 		$response->getBody()->write($content);
 
 		// Setup content type

@@ -297,7 +297,7 @@ class Endpoint
 				'#^%s' . // Always start with raw pattern
 				'(%s)?$#U', // Optionally followed by one of suffixes
 				$rawPattern,
-				implode('|', array_map('preg_quote', $suffixes))
+				implode('|', array_map(static fn (string $suffix): string => '\\.' . preg_quote(ltrim($suffix, '.'), '#'), $suffixes))
 			);
 		}
 

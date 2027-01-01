@@ -158,9 +158,11 @@ class RequestParameterMapping
 						$normalizedValues[$index] = $this->normalize($value, $parameter, $mapper);
 					}
 
-					// Update requests
+					// Update requests (header values can be strings only, values normalized to other types are validated only)
 					$headerParameters[$headerParameterName] = $normalizedValues;
-					$request = $request->withHeader($headerParameterName, $normalizedValues);
+					if (array_filter($normalizedValues, is_string(...)) === $normalizedValues) {
+						$request = $request->withHeader($headerParameterName, $normalizedValues);
+					}
 
 					break;
 			}

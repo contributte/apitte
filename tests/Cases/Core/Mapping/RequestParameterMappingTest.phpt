@@ -10,6 +10,7 @@ use Apitte\Core\Mapping\Parameter\BooleanTypeMapper;
 use Apitte\Core\Mapping\Parameter\DateTimeTypeMapper;
 use Apitte\Core\Mapping\Parameter\FloatTypeMapper;
 use Apitte\Core\Mapping\Parameter\IntegerTypeMapper;
+use Apitte\Core\Mapping\Parameter\ITypeMapper;
 use Apitte\Core\Mapping\Parameter\StringTypeMapper;
 use Apitte\Core\Mapping\RequestParameterMapping;
 use Apitte\Core\Schema\Endpoint;
@@ -267,6 +268,42 @@ final class RequestParameterMappingTest extends TestCase
 		}
 	}
 
+	public function testNonStringInHeader(): void
+	{
+		$handler = new EndpointHandler('class', 'method');
+
+		$endpoint = new Endpoint($handler);
+
+		$pageEndpointParameter = new EndpointParameter('X-Page', EndpointParameter::TYPE_INTEGER);
+		$pageEndpointParameter->setIn(EndpointParameter::IN_HEADER);
+		$endpoint->addParameter($pageEndpointParameter);
+
+		$sinceEndpointParameter = new EndpointParameter('X-Since', EndpointParameter::TYPE_DATETIME);
+		$sinceEndpointParameter->setIn(EndpointParameter::IN_HEADER);
+		$endpoint->addParameter($sinceEndpointParameter);
+
+		$request = $this->request
+			->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint)
+			->withAttribute(RequestAttributes::ATTR_PARAMETERS, [])
+			->withHeader('X-Page', '5')
+			->withHeader('X-Since', '2024-01-02T03:04:05+00:00');
+
+		// Valid values are kept as sent, the headers can contain strings only
+		$headerResponse = $this->requestParameterMapping->map($request, $this->response);
+
+		Assert::same(['5'], $headerResponse->getHeader('X-Page'));
+		Assert::same(['2024-01-02T03:04:05+00:00'], $headerResponse->getHeader('X-Since'));
+
+		Assert::throws(
+			function () use ($request): void {
+				$this->requestParameterMapping->map($request->withHeader('X-Page', 'five'), $this->response);
+			},
+			ClientErrorException::class,
+			'Header request parameter "X-Page" should be of type integer.',
+			400
+		);
+	}
+
 	public function testDatetimeInQuery(): void
 	{
 		$handler = new EndpointHandler('class', 'method');
@@ -422,6 +459,36 @@ final class RequestParameterMappingTest extends TestCase
 			ClientErrorException::class,
 			'Query request parameter "level" is not in the allowed values.'
 		);
+	}
+
+	public function testNormalizedHeaderIsPassedToRequest(): void
+	{
+		$mapper = new class implements ITypeMapper {
+
+			/**
+			 * @param mixed[] $options
+			 */
+			public function normalize(mixed $value, array $options = []): string
+			{
+				return strtolower((string) $value);
+			}
+
+		};
+		$this->requestParameterMapping->addMapper('lowercase', $mapper);
+
+		$parameter = new EndpointParameter('X-Language', 'lowercase');
+		$parameter->setIn(EndpointParameter::IN_HEADER);
+		$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+		$endpoint->addParameter($parameter);
+
+		$request = $this->requestParameterMapping->map(
+			$this->request
+				->withHeader('X-Language', ['CS', 'EN'])
+				->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint),
+			$this->response
+		);
+
+		Assert::same(['cs', 'en'], $request->getHeader('X-Language'));
 	}
 
 	protected function setUp(): void

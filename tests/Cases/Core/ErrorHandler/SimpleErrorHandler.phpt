@@ -3,6 +3,7 @@
 use Apitte\Core\Dispatcher\DispatchError;
 use Apitte\Core\ErrorHandler\SimpleErrorHandler;
 use Apitte\Core\Exception\Api\ClientErrorException;
+use Apitte\Core\Exception\Api\MethodNotAllowedException;
 use Apitte\Core\Exception\Api\ServerErrorException;
 use Apitte\Core\Exception\Runtime\SnapshotException;
 use Apitte\Core\Http\ApiRequest;
@@ -95,4 +96,35 @@ Toolkit::test(function (): void {
 			$request
 		));
 	}, ClientErrorException::class, 'test');
+});
+
+// Error conversion - message with invalid UTF-8
+Toolkit::test(function (): void {
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	$handler = new SimpleErrorHandler();
+	$response = $handler->handle(new DispatchError(
+		new ClientErrorException("Invalid value \xC3\x28", ApiResponse::S400_BAD_REQUEST, null, ['value' => "\xFF", 'ratio' => INF]),
+		$request
+	));
+
+	Assert::same(400, $response->getStatusCode());
+	Assert::same(
+		[
+			'status' => 'error',
+			'code' => 400,
+			'message' => "Invalid value \u{FFFD}(",
+			'context' => ['value' => "\u{FFFD}", 'ratio' => 0],
+		],
+		$response->getJsonBody()
+	);
+});
+
+// Method not allowed contains Allow header
+Toolkit::test(function (): void {
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	$handler = new SimpleErrorHandler();
+	$response = $handler->handle(new DispatchError((new MethodNotAllowedException('Not allowed'))->withAllowedMethods(['GET', 'HEAD']), $request));
+
+	Assert::same(405, $response->getStatusCode());
+	Assert::same('GET, HEAD', $response->getHeaderLine('Allow'));
 });

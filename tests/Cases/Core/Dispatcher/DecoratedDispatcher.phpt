@@ -3,13 +3,19 @@
 require_once __DIR__ . '/../../../bootstrap.php';
 
 use Apitte\Core\Decorator\DecoratorManager;
+use Apitte\Core\Decorator\IErrorDecorator;
+use Apitte\Core\Decorator\IRequestDecorator;
 use Apitte\Core\Dispatcher\DecoratedDispatcher;
 use Apitte\Core\Exception\Api\ClientErrorException;
+use Apitte\Core\Exception\Api\MethodNotAllowedException;
 use Apitte\Core\Exception\Api\ServerErrorException;
+use Apitte\Core\Exception\ApiException;
 use Apitte\Core\Exception\Logical\InvalidStateException;
+use Apitte\Core\Exception\Runtime\SnapshotException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Http\ApiResponse;
 use Apitte\Core\Http\RequestAttributes;
+use Apitte\Core\Router\IRouter;
 use Apitte\Core\Schema\Endpoint;
 use Apitte\Core\Schema\EndpointHandler;
 use Contributte\Psr7\Psr7ResponseFactory;
@@ -126,4 +132,103 @@ Toolkit::test(function (): void {
 	Assert::exception(function () use ($dispatcher, $request, $response): void {
 		$response = $dispatcher->dispatch($request, $response);
 	}, ClientErrorException::class, 'No matched route by given URL');
+});
+
+// Error during request decoration (e.g. invalid parameter) is passed to error decorators with endpoint in response
+Toolkit::test(function (): void {
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$request = (new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()))->withAttribute(RequestAttributes::ATTR_ENDPOINT, $endpoint);
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+
+	$manager = new DecoratorManager();
+	$manager->addRequestDecorator(new class implements IRequestDecorator {
+
+		public function decorateRequest(ApiRequest $request, ApiResponse $response): ApiRequest
+		{
+			throw new ClientErrorException('Invalid parameter');
+		}
+
+	});
+	$manager->addErrorDecorator(new class implements IErrorDecorator {
+
+		public function decorateError(ApiRequest $request, ApiResponse $response, ApiException $error): ApiResponse
+		{
+			return $response->withStatus($error->getCode());
+		}
+
+	});
+
+	$dispatcher = new DecoratedDispatcher(new FakeRouter(true), new FakeResponseHandler(), $manager);
+	$exception = Assert::exception(fn () => $dispatcher->dispatch($request, $response), SnapshotException::class);
+	Assert::same($endpoint, $exception->getResponse()->getEndpoint());
+	Assert::same(400, $exception->getResponse()->getStatusCode());
+	Assert::type(ClientErrorException::class, $exception->getPrevious());
+});
+
+// Not allowed method is passed to error decorators with allowed methods in response
+Toolkit::test(function (): void {
+	$router = new class implements IRouter {
+
+		public function match(ApiRequest $request): ?ApiRequest
+		{
+			throw (new MethodNotAllowedException())->withAllowedMethods(['GET', 'HEAD']);
+		}
+
+	};
+
+	$manager = new DecoratorManager();
+	$manager->addErrorDecorator(new class implements IErrorDecorator {
+
+		public function decorateError(ApiRequest $request, ApiResponse $response, ApiException $error): ApiResponse
+		{
+			return $response->withStatus($error->getCode());
+		}
+
+	});
+
+	$dispatcher = new DecoratedDispatcher($router, new FakeResponseHandler(), $manager);
+	$exception = Assert::exception(fn () => $dispatcher->dispatch(
+		new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()),
+		new ApiResponse(Psr7ResponseFactory::fromGlobal())
+	), SnapshotException::class);
+
+	Assert::same(405, $exception->getResponse()->getStatusCode());
+	Assert::same('GET, HEAD', $exception->getResponse()->getHeaderLine('Allow'));
+});
+
+// Snapshot taken by request decorator is not replaced
+Toolkit::test(function (): void {
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal());
+	$response = new ApiResponse(Psr7ResponseFactory::fromGlobal());
+	$error = new ClientErrorException('Invalid parameter');
+
+	$manager = new DecoratorManager();
+	$manager->addRequestDecorator(new class ($error) implements IRequestDecorator {
+
+		public function __construct(
+			private readonly ClientErrorException $error,
+		)
+		{
+		}
+
+		public function decorateRequest(ApiRequest $request, ApiResponse $response): ApiRequest
+		{
+			throw new SnapshotException($this->error, $request, $response->withHeader('X-Snapshot', 'decorator'));
+		}
+
+	});
+	$manager->addErrorDecorator(new class implements IErrorDecorator {
+
+		public function decorateError(ApiRequest $request, ApiResponse $response, ApiException $error): ApiResponse
+		{
+			return $response;
+		}
+
+	});
+
+	$dispatcher = new DecoratedDispatcher(new FakeRouter(true), new FakeResponseHandler(), $manager);
+	$exception = Assert::exception(fn () => $dispatcher->dispatch($request, $response), SnapshotException::class);
+
+	Assert::same($error, $exception->getPrevious());
+	Assert::same('decorator', $exception->getResponse()->getHeaderLine('X-Snapshot'));
 });

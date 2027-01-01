@@ -55,3 +55,18 @@ Toolkit::test(function (): void {
 	$res = $negotiation->negotiate($request, $response);
 	Assert::equal('{"foo":"bar"}', (string) $res->getBody());
 });
+
+// Suffix is matched also with trailing slash, which is ignored by router
+Toolkit::test(function (): void {
+	$negotiation = new SuffixNegotiator(['json' => new JsonTransformer()]);
+
+	$endpoint = new Endpoint(new EndpointHandler('class', 'method'));
+	$endpoint->addNegotiation(new EndpointNegotiation('.json'));
+
+	$request = new ApiRequest(Psr7ServerRequestFactory::fromSuperGlobal()->withNewUri('https://contributte.org/foo.json/'));
+	$response = (new ApiResponse(Psr7ResponseFactory::fromGlobal()))
+		->withEntity(ArrayEntity::from(['foo' => 'bar']))
+		->withEndpoint($endpoint);
+
+	Assert::equal('{"foo":"bar"}', (string) $negotiation->negotiate($request, $response)?->getBody());
+});

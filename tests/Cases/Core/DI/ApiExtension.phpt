@@ -168,3 +168,19 @@ Toolkit::test(function (): void {
 	Assert::true($config->debug);
 	Assert::same([CoreServicesPlugin::class => [], CoreSchemaPlugin::class => []], $config->plugins);
 });
+
+// Value of dynamic parameter debugMode is not known during compilation, production mode is used
+Toolkit::test(function (): void {
+	$extension = new ApiExtension();
+	$loader = new ContainerLoader(Environment::getTestDir(), true);
+	$class = $loader->load(function (Compiler $compiler) use ($extension): void {
+		$compiler->setDynamicParameterNames(['debugMode']);
+		$compiler->addExtension('api', $extension);
+		$compiler->addConfig(['parameters' => ['debugMode' => true]]);
+	}, 'dynamicDebugMode');
+
+	$container = new $class(['debugMode' => true]);
+	assert($container instanceof Container);
+	Assert::type(Application::class, $container->getService('api.core.application'));
+	Assert::false($extension->getConfig()->debug);
+});

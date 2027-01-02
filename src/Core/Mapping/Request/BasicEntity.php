@@ -6,7 +6,9 @@ use Apitte\Core\Exception\Api\ClientErrorException;
 use Apitte\Core\Http\ApiRequest;
 use Apitte\Core\Mapping\TReflectionProperties;
 use Apitte\Core\Schema\Endpoint;
+use BackedEnum;
 use Nette\Utils\JsonException;
+use ReflectionEnum;
 use ReflectionNamedType;
 use ReflectionProperty;
 use TypeError;
@@ -80,6 +82,8 @@ abstract class BasicEntity extends AbstractEntity
 				if (property_exists($inst, $propNameStr)) {
 					$ref = new ReflectionProperty($inst, $propNameStr);
 
+					$value = $this->convertToEnum($ref, $value);
+
 					// PHP would only truncate the number, leave the property uninitialized as for other invalid values
 					if ($this->isTruncated($ref, $value)) {
 						continue;
@@ -127,6 +131,29 @@ abstract class BasicEntity extends AbstractEntity
 	protected function fromGetRequest(ApiRequest $request): self
 	{
 		return $this->factory($request->getQueryParams());
+	}
+
+	/**
+	 * Converts value of a backed enum to its case, other values (including invalid ones) are kept
+	 */
+	private function convertToEnum(ReflectionProperty $property, mixed $value): mixed
+	{
+		$type = $property->getType();
+
+		if (!$type instanceof ReflectionNamedType || !is_subclass_of($type->getName(), BackedEnum::class)) {
+			return $value;
+		}
+
+		$enum = $type->getName();
+
+		if ((string) (new ReflectionEnum($enum))->getBackingType() === 'string') {
+			return is_string($value) ? $enum::tryFrom($value) ?? $value : $value;
+		}
+
+		// Query parameters are strings, JSON numbers may have zero fractional part
+		$integer = is_bool($value) ? false : filter_var($value, FILTER_VALIDATE_INT);
+
+		return $integer !== false ? $enum::tryFrom($integer) ?? $value : $value;
 	}
 
 	/**

@@ -92,6 +92,37 @@ final class Schema
 	}
 
 	/**
+	 * Restricts the schema to at least one of the alternatives, keeps types of unions which use the same keyword
+	 *
+	 * @param mixed[] $schema
+	 * @param list<mixed[]> $alternatives
+	 * @return mixed[]
+	 */
+	public static function withAnyOf(array $schema, array $alternatives): array
+	{
+		if (!isset($schema['anyOf'])) {
+			return [...$schema, 'anyOf' => $alternatives];
+		}
+
+		$allOf = is_array($schema['allOf'] ?? null) ? $schema['allOf'] : [];
+
+		return [...$schema, 'allOf' => [...$allOf, ['anyOf' => $alternatives]]];
+	}
+
+	/**
+	 * Adds the pattern to the schema, validators of constraints skip empty strings
+	 *
+	 * @param mixed[] $schema
+	 * @return mixed[]
+	 */
+	public static function withPattern(array $schema, string $pattern, bool $matchesEmpty = false): array
+	{
+		$rejectsEmpty = is_int($schema['minLength'] ?? null) && $schema['minLength'] > 0;
+
+		return [...$schema, 'pattern' => $matchesEmpty || $rejectsEmpty ? $pattern : sprintf('^$|(?:%s)', $pattern)];
+	}
+
+	/**
 	 * Restricts the schema to the values, validators of constraints skip null
 	 *
 	 * @param mixed[] $schema

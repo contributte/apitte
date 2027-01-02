@@ -118,11 +118,9 @@ class ValueDescriber implements IConstraintDescriber
 		}
 
 		// Nullable has no effect without a type next to it in OpenAPI 3.0
-		$schema['anyOf'] = $is31
+		return Schema::withAnyOf($schema, $is31
 			? array_map(static fn (string $type): array => ['type' => $type], [...$mapped, 'null'])
-			: array_map(static fn (string $type): array => ['type' => $type, 'nullable' => true], $mapped);
-
-		return $schema;
+			: array_map(static fn (string $type): array => ['type' => $type, 'nullable' => true], $mapped));
 	}
 
 	/**
@@ -131,8 +129,8 @@ class ValueDescriber implements IConstraintDescriber
 	 */
 	private function describeChoice(array $schema, Assert\Choice $constraint): array
 	{
-		// Choices provided by a callback are unknown and excluded choices cannot be listed
-		if (!$constraint->match || !is_array($constraint->choices)) {
+		// Choices provided by a callback, which takes precedence over the listed ones, are unknown and excluded choices cannot be listed
+		if (!$constraint->match || $constraint->callback !== null || !is_array($constraint->choices)) {
 			return $schema;
 		}
 

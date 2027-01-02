@@ -21,12 +21,12 @@ final class ConstraintSchemaMapperTest extends TestCase
 		$mapper = new ConstraintSchemaMapper();
 
 		$country = $this->createWithoutIntl(Assert\Country::class);
-		TesterAssert::same(['pattern' => '^[A-Z]{2}$'], $mapper->applyConstraint([], $country));
+		TesterAssert::same(['pattern' => '^$|(?:^[A-Z]{2}$)'], $mapper->applyConstraint([], $country));
 
 		$country->alpha3 = true;
-		TesterAssert::same(['pattern' => '^[A-Z]{3}$'], $mapper->applyConstraint([], $country));
+		TesterAssert::same(['pattern' => '^$|(?:^[A-Z]{3}$)'], $mapper->applyConstraint([], $country));
 
-		TesterAssert::same(['pattern' => '^[A-Z]{3}$'], $mapper->applyConstraint([], $this->createWithoutIntl(Assert\Currency::class)));
+		TesterAssert::same(['pattern' => '^$|(?:^[A-Z]{3}$)'], $mapper->applyConstraint([], $this->createWithoutIntl(Assert\Currency::class)));
 	}
 
 	public function testLimitsKeepStricterBound(): void
@@ -203,7 +203,7 @@ final class ConstraintSchemaMapperTest extends TestCase
 
 		// The value is uppercased before it is validated
 		TesterAssert::same(
-			['type' => 'string', 'pattern' => '^[A-Za-z]{2}[A-Za-z0-9]{9}[0-9]$'],
+			['type' => 'string', 'pattern' => '^$|(?:^[A-Za-z]{2}[A-Za-z0-9]{9}[0-9]$)'],
 			$mapper->applyConstraint($string, new Assert\Isin()),
 		);
 	}
@@ -297,11 +297,74 @@ final class ConstraintSchemaMapperTest extends TestCase
 		$mapper = new ConstraintSchemaMapper();
 
 		TesterAssert::same(['type' => 'string'], $mapper->applyConstraint(['type' => 'string'], new Assert\Regex('/^[a-z]+$/i')));
-		TesterAssert::same(['type' => 'string', 'pattern' => '^\\d+\\n?$'], $mapper->applyConstraint(['type' => 'string'], new Assert\Regex('{^\\d+$}')));
+		TesterAssert::same(['type' => 'string', 'pattern' => '^$|(?:^\\d+\\n?$)'], $mapper->applyConstraint(['type' => 'string'], new Assert\Regex('{^\\d+$}')));
 		TesterAssert::same(
-			['type' => 'string', 'pattern' => '^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$'],
+			['type' => 'string', 'pattern' => '^$|(?:^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$)'],
 			$mapper->applyConstraint(['type' => 'string'], new Assert\Ulid()),
 		);
+		TesterAssert::same(
+			['type' => 'string', 'pattern' => '^$|(?:^(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$|^[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}$)'],
+			$mapper->applyConstraint(['type' => 'string'], new Assert\MacAddress()),
+		);
+		TesterAssert::same(
+			['type' => 'string', 'pattern' => '^$|(?:^\d{4}-W\d{2}$)'],
+			$mapper->applyConstraint(['type' => 'string'], new Assert\Week()),
+		);
+	}
+
+	/**
+	 * Validators skip empty strings, so patterns allow them unless other constraint rejects them
+	 */
+	public function testEmptyStrings(): void
+	{
+		$mapper = new ConstraintSchemaMapper();
+		$string = ['type' => 'string'];
+		$regex = new Assert\Regex('/^[a-z]+$/D');
+
+		TesterAssert::same([...$string, 'pattern' => '^$|(?:^[a-z]+$)'], $mapper->applyConstraint($string, $regex));
+		// The pattern matches an empty string itself
+		TesterAssert::same([...$string, 'pattern' => '^[a-z]*$'], $mapper->applyConstraint($string, new Assert\Regex('/^[a-z]*$/D')));
+
+		// Order of the constraints does not matter
+		foreach ([[new Assert\NotBlank(), $regex], [$regex, new Assert\NotBlank()], [$regex, new Assert\Length(min: 1)]] as $constraints) {
+			TesterAssert::same(
+				[...$string, 'minLength' => 1, 'pattern' => '^[a-z]+$'],
+				$mapper->applyConstraint($string, new Assert\Sequentially($constraints)),
+			);
+		}
+
+		TesterAssert::same(
+			[...$string, 'maxLength' => 5, 'pattern' => '^$|(?:^[a-z]+$)'],
+			$mapper->applyConstraint($string, new Assert\Sequentially([$regex, new Assert\Length(max: 5)])),
+		);
+	}
+
+	public function testChoiceCallback(): void
+	{
+		// The callback takes precedence over the listed choices
+		TesterAssert::same(
+			['type' => 'string'],
+			(new ConstraintSchemaMapper())->applyConstraint(['type' => 'string'], new Assert\Choice(choices: ['a'], callback: static fn (): array => ['b'])),
+		);
+	}
+
+	public function testAlternativesOfUnions(): void
+	{
+		$union = ['anyOf' => [['type' => 'string'], ['type' => 'integer']]];
+		$mapper = new ConstraintSchemaMapper();
+
+		// Types of the union are kept
+		$schema = $mapper->applyConstraint($union, new Assert\Ip(version: Assert\Ip::ALL));
+		TesterAssert::same([...$union, 'allOf' => [['anyOf' => [['format' => 'ipv4'], ['format' => 'ipv6']]]]], $schema);
+
+		$schema = $mapper->applyConstraint($schema, new Assert\AtLeastOneOf([new Assert\Length(max: 1), new Assert\Length(min: 5)]));
+		TesterAssert::same([
+			...$union,
+			'allOf' => [
+				['anyOf' => [['format' => 'ipv4'], ['format' => 'ipv6']]],
+				['anyOf' => [['maxLength' => 1], ['minLength' => 5]]],
+			],
+		], $schema);
 	}
 
 	/**

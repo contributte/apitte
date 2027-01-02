@@ -168,6 +168,7 @@ final class UserFilter extends BasicEntity
 
 Request body is mapped for `POST`, `PUT` and `PATCH` requests (JSON body), query parameters are mapped for `GET`, `DELETE` and `HEAD` requests.
 Properties are filled by their names, values which cannot be assigned to typed properties are skipped, so use a [validator](#validators) to reject invalid requests.
+Values of backed enums are converted to their cases. Override `normalize()` to convert other values (e.g. pure enums or dates).
 
 You can also implement `Apitte\Core\Mapping\Request\IRequestEntity` to map the request in your own way (e.g. strictly, with your own error format).
 
@@ -245,6 +246,9 @@ final class UserFilter extends BasicEntity
 
 }
 ```
+
+Skipped values leave their properties uninitialized and most constraints ignore them (e.g. `Range` of `public int $count` and `1.5`),
+so add `NotNull` to every required typed property. Otherwise reading the property in the endpoint ends with an error.
 
 Violations are thrown as `Apitte\Core\Exception\Api\ValidationException` (HTTP 422) with violation messages grouped by property paths in the context.
 Implement `Apitte\Core\Mapping\Validator\IEntityValidator` if you need a different error format.
